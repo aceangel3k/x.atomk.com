@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23050b16%22/><rect x=%226%22 y=%2214%22 width=%228%22 height=%228%22 fill=%22%2300e5ff%22/><rect x=%2214%22 y=%2214%22 width=%228%22 height=%228%22 fill=%22%2300e5ff%22/><rect x=%2214%22 y=%226%22 width=%228%22 height=%228%22 fill=%22%2300e5ff%22/></svg>">
+<title>Neon Tetris 3D</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js"
+  }
+}
+</script>
+<link rel="stylesheet" href="./style.css?v=fix3">
+</head>
+<body>
+<div id="app">
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-panel hud-hold">
+      <div class="hud-label">HOLD</div>
+      <div id="hold-box" class="mini-box"></div>
+    </div>
+    <div class="hud-side">
+    <div class="hud-panel hud-next">
+      <div class="hud-label">NEXT</div>
+      <div id="next-box" class="mini-box next-box"></div>
+    </div>
+    <div class="hud-panel hud-stats">
+      <div class="stat"><span class="hud-label">SCORE</span><span id="score" class="stat-val">0</span></div>
+      <div class="stat"><span class="hud-label">LEVEL</span><span id="level" class="stat-val">1</span></div>
+      <div class="stat"><span class="hud-label">LINES</span><span id="lines" class="stat-val">0</span></div>
+      <div class="stat"><span class="hud-label">BEST</span><span id="best" class="stat-val">0</span></div>
+    </div>
+    </div>
+  </div>
+
+  <div id="overlay-start" class="overlay">
+    <div class="overlay-card">
+      <h1 class="title">NEON<br><span>TETRIS</span></h1>
+      <p class="subtitle">3D Block Stacker</p>
+      <button id="btn-start" class="neon-btn">START</button>
+      <div class="keys">
+        <div><b>Left / Right</b> Move</div>
+        <div><b>Down</b> Soft Drop</div>
+        <div><b>Up / X</b> Rotate CW</div>
+        <div><b>Z</b> Rotate CCW</div>
+        <div><b>Space</b> Hard Drop</div>
+        <div><b>C / Shift</b> Hold</div>
+        <div><b>P / Esc</b> Pause</div>
+        <div><b>R</b> Restart</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="overlay-pause" class="overlay hidden">
+    <div class="overlay-card">
+      <h2 class="title small">PAUSED</h2>
+      <button id="btn-resume" class="neon-btn">RESUME</button>
+      <button id="btn-restart-pause" class="neon-btn ghost">RESTART</button>
+    </div>
+  </div>
+
+  <div id="overlay-gameover" class="overlay hidden">
+    <div class="overlay-card">
+      <h2 class="title small">GAME OVER</h2>
+      <div class="final-score">SCORE <span id="final-score">0</span></div>
+      <div class="final-best">BEST <span id="final-best">0</span></div>
+      <button id="btn-restart" class="neon-btn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <button class="tbtn" data-action="left" aria-label="Left">◀</button>
+    <button class="tbtn" data-action="ccw" aria-label="Rotate CCW">⟲</button>
+    <button class="tbtn" data-action="cw" aria-label="Rotate CW">⟳</button>
+    <button class="tbtn" data-action="right" aria-label="Right">▶</button>
+    <button class="tbtn" data-action="soft" aria-label="Soft Drop">▼</button>
+    <button class="tbtn" data-action="hard" aria-label="Hard Drop">⤓</button>
+    <button class="tbtn" data-action="hold" aria-label="Hold">H</button>
+    <button class="tbtn" data-action="pause" aria-label="Pause">⏸</button>
+  </div>
+</div>
+<script type="module" src="./game.js?v=fix3"></script>
+</body>
+</html>

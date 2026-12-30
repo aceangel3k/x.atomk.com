@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Neon Snake 3D</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%2305060f'/%3E%3Cpath d='M6 20h8v-8h8v8h4' fill='none' stroke='%2300ffd5' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="./style.css?v=s1">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <canvas id="game-canvas"></canvas>
+
+  <div id="hud">
+    <div class="hud-item">
+      <span class="hud-label">SCORE</span>
+      <span class="hud-value" id="score-value">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">BEST</span>
+      <span class="hud-value" id="best-value">0</span>
+    </div>
+  </div>
+
+  <button id="pause-btn" aria-label="Pause">&#10074;&#10074;</button>
+
+  <div id="start-overlay" class="overlay">
+    <div class="panel">
+      <h1>NEON SNAKE</h1>
+      <p class="subtitle">Eat the orbs. Don't crash.</p>
+      <button id="play-btn" class="btn">PLAY</button>
+      <p class="hint">Arrows / WASD &middot; Pause: P or Esc</p>
+    </div>
+  </div>
+
+  <div id="pause-overlay" class="overlay hidden">
+    <div class="panel">
+      <h2>PAUSED</h2>
+      <button id="resume-btn" class="btn">RESUME</button>
+      <p class="hint">Press P or Esc to resume</p>
+    </div>
+  </div>
+
+  <div id="gameover-overlay" class="overlay hidden">
+    <div class="panel">
+      <h2>GAME OVER</h2>
+      <p class="final-score">Score: <span id="final-score">0</span></p>
+      <button id="again-btn" class="btn">PLAY AGAIN</button>
+    </div>
+  </div>
+
+  <div id="touch-controls">
+    <button class="touch-btn" id="btn-up" aria-label="Up">&#9650;</button>
+    <button class="touch-btn" id="btn-left" aria-label="Left">&#9664;</button>
+    <button class="touch-btn" id="btn-down" aria-label="Down">&#9660;</button>
+    <button class="touch-btn" id="btn-right" aria-label="Right">&#9654;</button>
+  </div>
+
+  <script type="module" src="./game.js?v=s1"></script>
+</body>
+</html>

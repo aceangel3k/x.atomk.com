@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Senna · x.atomk.com</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=5">
+</head>
+<body>
+  <header class="chrome chrome-top">
+    <div class="brand">
+      <a href="../">x.atomk.com</a>
+      <span class="tag">senna</span>
+    </div>
+  </header>
+
+  <div class="page">
+    <div class="masthead">
+      <p class="kicker">sprite stacking</p>
+      <h1 class="title">Senna</h1>
+      <p class="subtitle">On stage: Hare Hare Yukai</p>
+      <p class="blurb">Senna is an original J-pop idol with sakura-pink hair, wearing a magenta sequined bodice and a tiered pearl stage skirt. She is drawn as stacked pixel layers on a 2D canvas.</p>
+    </div>
+
+    <main class="stage-wrap">
+      <div class="stage-frame" id="stageFrame">
+        <canvas id="stage" aria-label="Animated dancer on a circular platform"></canvas>
+        <div class="loading" id="loading">Loading</div>
+        <div class="hint" id="hint">Drag to rotate</div>
+      </div>
+    </main>
+
+    <section class="controls" aria-label="Playback controls">
+      <div class="transport">
+        <button id="playBtn" class="btn btn-primary" type="button" aria-label="Play">
+          <span class="btn-icon" aria-hidden="true"></span>
+          <span id="playLabel">Play</span>
+        </button>
+        <button id="resetBtn" class="btn" type="button">Reset</button>
+        <button id="soundBtn" class="btn" type="button" aria-pressed="false">Sound off</button>
+      </div>
+
+      <div class="timeline">
+        <div class="timeline-head">
+          <span class="section-name" id="sectionName">Loop</span>
+          <span class="time-readout" id="timeReadout">0.0 / 0.0 s</span>
+        </div>
+        <div class="scrub-wrap">
+          <input id="scrub" class="scrub" type="range" min="0" max="1000" value="0" step="1" aria-label="Timeline">
+          <div class="ticks" id="ticks" aria-hidden="true"></div>
+        </div>
+      </div>
+
+      <div class="options">
+        <fieldset class="speed">
+          <legend>Speed</legend>
+          <label><input type="radio" name="speed" value="0.5"> 0.5×</label>
+          <label><input type="radio" name="speed" value="1" checked> 1×</label>
+          <label><input type="radio" name="speed" value="1.5"> 1.5×</label>
+        </fieldset>
+        <div class="view-toggles">
+          <label class="orbit">
+            <input id="orbitToggle" type="checkbox">
+            <span>Orbit</span>
+          </label>
+          <label class="orbit">
+            <input id="slicesToggle" type="checkbox">
+            <span>Slices</span>
+          </label>
+        </div>
+      </div>
+    </section>
+
+  </div>
+
+  <footer class="chrome chrome-bottom">
+    <div class="bottom-note">Hare Hare Yukai, drawn in pixels.</div>
+    <div class="bottom-date"><time datetime="2026-12-30">30 dec 2026</time></div>
+  </footer>
+
+  <script type="module" src="app.js?v=5"></script>
+</body>
+</html>

@@ -1,0 +1,1453 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Wash — x.atomk.com</title>
+<style>
+@font-face{
+  font-family:"Newsreader";
+  src:url("../fonts/Newsreader-Variable.ttf") format("truetype");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Newsreader";
+  src:url("../fonts/Newsreader-Italic-Variable.ttf") format("truetype");
+  font-weight:100 900;
+  font-style:italic;
+  font-display:swap;
+}
+@font-face{
+  font-family:"Familjen Grotesk";
+  src:url("../fonts/FamiljenGrotesk-VariableFont_wght.ttf") format("truetype");
+  font-weight:100 900;
+  font-style:normal;
+  font-display:swap;
+}
+@font-face{
+  font-family:"IBM Plex Mono";
+  src:url("../fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  font-weight:400;
+  font-style:normal;
+  font-display:swap;
+}
+
+:root{
+  --paper:#f2efe8;
+  --ink:#1b1a17;
+  --muted:#8b877d;
+  --rule:#d6d1c6;
+  --vermilion:#c8401f;
+  --pad:clamp(14px, 2.2vw, 28px);
+  --mono:"IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --serif:"Newsreader", Georgia, "Times New Roman", serif;
+  --sans:"Familjen Grotesk", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+*{box-sizing:border-box;}
+
+html,body{
+  margin:0;
+  padding:0;
+  height:100%;
+  background:var(--paper);
+  color:var(--ink);
+}
+
+body{
+  font-family:var(--sans);
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  position:relative;
+  overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;
+  text-rendering:optimizeLegibility;
+}
+
+/* hairline rules top and bottom, inset by --pad */
+body::before,
+body::after{
+  content:"";
+  position:fixed;
+  left:var(--pad);
+  right:var(--pad);
+  height:1px;
+  background:var(--rule);
+  z-index:5;
+  pointer-events:none;
+}
+body::before{top:var(--pad);}
+body::after{bottom:var(--pad);}
+
+/* chrome */
+.chrome{
+  position:fixed;
+  left:var(--pad);
+  right:var(--pad);
+  z-index:10;
+  display:flex;
+  align-items:baseline;
+  justify-content:space-between;
+  gap:12px;
+  pointer-events:none;
+}
+.chrome > *{pointer-events:auto;}
+
+.chrome-top{
+  top:calc(var(--pad) - 0.72em);
+  font-size:12px;
+  line-height:1;
+}
+.chrome-bottom{
+  bottom:calc(var(--pad) - 0.72em);
+  font-size:12px;
+  line-height:1;
+}
+
+.brand{
+  display:flex;
+  align-items:baseline;
+  gap:10px;
+  white-space:nowrap;
+}
+.brand a{
+  font-family:var(--sans);
+  font-size:13px;
+  letter-spacing:0.01em;
+  color:var(--ink);
+  text-decoration:none;
+  border-bottom:1px solid transparent;
+  padding-bottom:1px;
+}
+.brand a:hover{border-bottom-color:var(--rule);}
+.brand .tag{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  color:var(--muted);
+  text-transform:lowercase;
+}
+
+.controls{
+  display:flex;
+  align-items:baseline;
+  gap:0;
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  text-transform:lowercase;
+}
+.controls button{
+  font:inherit;
+  letter-spacing:inherit;
+  text-transform:inherit;
+  background:none;
+  border:0;
+  color:var(--muted);
+  padding:6px 10px;
+  cursor:pointer;
+  position:relative;
+  line-height:1;
+  min-height:24px;
+}
+.controls button + button::before{
+  content:"";
+  position:absolute;
+  left:0;
+  top:50%;
+  transform:translateY(-50%);
+  width:1px;
+  height:11px;
+  background:var(--rule);
+}
+.controls button:hover{color:var(--ink);}
+.controls button:focus-visible{
+  outline:1px solid var(--vermilion);
+  outline-offset:2px;
+}
+.controls button[aria-pressed="true"]{
+  color:var(--ink);
+  box-shadow:inset 0 -1px 0 var(--vermilion);
+}
+.controls button:disabled{
+  color:var(--rule);
+  cursor:default;
+}
+.controls button:disabled:hover{color:var(--rule);}
+
+.bottom-note{
+  font-family:var(--serif);
+  font-style:italic;
+  font-size:13px;
+  color:var(--muted);
+  letter-spacing:0.005em;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  max-width:60vw;
+}
+.bottom-date{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  color:var(--muted);
+  white-space:nowrap;
+}
+
+/* main stage */
+main{
+  height:100vh;
+  height:100dvh;
+  overflow:hidden;
+  padding:calc(var(--pad) + 34px) var(--pad) calc(var(--pad) + 34px);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:18px;
+}
+
+.stage{
+  width:100%;
+  flex:1 1 auto;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  min-height:0;
+  position:relative;
+}
+
+/* empty state */
+.dropzone{
+  width:min(760px, 100%);
+  height:min(52vh, 460px);
+  min-height:220px;
+  border:1px dashed var(--rule);
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:14px;
+  cursor:pointer;
+  background:transparent;
+  transition:border-color 140ms ease;
+  padding:24px;
+  text-align:center;
+}
+.dropzone:hover{border-color:var(--muted);}
+.dropzone.dragover{border-color:var(--vermilion);}
+.dropzone:focus-visible{
+  outline:1px solid var(--vermilion);
+  outline-offset:3px;
+}
+.dropzone .lead{
+  font-family:var(--serif);
+  font-size:clamp(20px, 2.6vw, 28px);
+  font-weight:400;
+  color:var(--ink);
+  letter-spacing:0.005em;
+}
+.dropzone .sub{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  color:var(--muted);
+  text-transform:lowercase;
+}
+.dropzone .pick{
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  text-transform:lowercase;
+  background:none;
+  border:1px solid var(--rule);
+  color:var(--ink);
+  padding:10px 16px;
+  cursor:pointer;
+  min-height:40px;
+  display:inline-flex;
+  align-items:center;
+}
+.dropzone .pick:hover{border-color:var(--ink);}
+.dropzone .pick:focus-visible{
+  outline:1px solid var(--vermilion);
+  outline-offset:2px;
+}
+
+/* canvas area */
+.viewer{
+  display:none;
+  position:relative;
+  max-width:100%;
+  max-height:100%;
+  align-items:center;
+  justify-content:center;
+}
+.viewer.active{display:flex;}
+
+canvas#out{
+  display:block;
+  max-width:100%;
+  width:auto;
+  height:auto;
+  background:var(--paper);
+  object-fit:contain;
+}
+
+.original-toggle{
+  position:absolute;
+  right:0;
+  top:0;
+  font-family:var(--mono);
+  font-size:10px;
+  letter-spacing:0.06em;
+  text-transform:lowercase;
+  color:var(--muted);
+  background:var(--paper);
+  border:1px solid var(--rule);
+  padding:5px 9px;
+  cursor:pointer;
+  min-height:28px;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.original-toggle:hover{color:var(--ink);border-color:var(--muted);}
+.original-toggle:focus-visible{
+  outline:1px solid var(--vermilion);
+  outline-offset:2px;
+}
+.original-toggle[aria-pressed="true"]{
+  color:var(--ink);
+  border-color:var(--ink);
+}
+
+/* sliders row */
+.sliders{
+  display:none;
+  width:min(760px, 100%);
+  gap:28px;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  padding-top:4px;
+}
+.sliders.active{display:flex;}
+
+.slider{
+  display:flex;
+  align-items:center;
+  gap:12px;
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  text-transform:lowercase;
+  color:var(--muted);
+  flex:1 1 240px;
+  min-width:200px;
+  max-width:320px;
+}
+.slider label{
+  color:var(--ink);
+  min-width:44px;
+  cursor:pointer;
+}
+.slider output{
+  color:var(--muted);
+  min-width:28px;
+  text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+
+input[type="range"]{
+  -webkit-appearance:none;
+  appearance:none;
+  flex:1 1 auto;
+  height:24px;
+  background:transparent;
+  cursor:pointer;
+  margin:0;
+  padding:0;
+  min-width:80px;
+}
+input[type="range"]:focus{outline:none;}
+input[type="range"]:focus-visible::-webkit-slider-thumb{
+  outline:1px solid var(--vermilion);
+  outline-offset:2px;
+}
+input[type="range"]:focus-visible::-moz-range-thumb{
+  outline:1px solid var(--vermilion);
+  outline-offset:2px;
+}
+input[type="range"]::-webkit-slider-runnable-track{
+  height:1px;
+  background:var(--rule);
+  border:none;
+}
+input[type="range"]::-moz-range-track{
+  height:1px;
+  background:var(--rule);
+  border:none;
+}
+input[type="range"]::-webkit-slider-thumb{
+  -webkit-appearance:none;
+  appearance:none;
+  width:9px;
+  height:9px;
+  background:var(--ink);
+  border:none;
+  margin-top:-4px;
+  cursor:pointer;
+}
+input[type="range"]::-moz-range-thumb{
+  width:9px;
+  height:9px;
+  background:var(--ink);
+  border:none;
+  border-radius:0;
+  cursor:pointer;
+}
+
+/* status message */
+.status{
+  position:fixed;
+  left:50%;
+  bottom:calc(var(--pad) + 30px);
+  transform:translateX(-50%);
+  font-family:var(--mono);
+  font-size:11px;
+  letter-spacing:0.06em;
+  color:var(--vermilion);
+  background:var(--paper);
+  padding:6px 10px;
+  border:1px solid var(--rule);
+  opacity:0;
+  pointer-events:none;
+  transition:opacity 180ms ease;
+  z-index:20;
+  text-transform:lowercase;
+  white-space:nowrap;
+}
+.status.show{opacity:1;}
+
+/* hidden file input */
+#fileInput{
+  position:absolute;
+  width:1px;
+  height:1px;
+  padding:0;
+  margin:-1px;
+  overflow:hidden;
+  clip:rect(0 0 0 0);
+  white-space:nowrap;
+  border:0;
+}
+
+/* phone */
+@media (max-width:700px){
+  :root{--pad:14px;}
+  .chrome-top{font-size:11px;}
+  .chrome-bottom{font-size:11px;}
+  .bottom-note{max-width:52vw;font-size:12px;}
+  .controls button{padding:10px 8px;min-height:40px;font-size:11px;}
+  .brand a{font-size:12px;}
+  .brand .tag{font-size:10px;}
+
+  main{
+    padding:calc(var(--pad) + 44px) var(--pad) calc(var(--pad) + 44px);
+    justify-content:flex-start;
+    gap:14px;
+  }
+  .stage{
+    flex:0 0 auto;
+    width:100%;
+    max-height:56vh;
+    min-height:0;
+  }
+  .dropzone{
+    width:100%;
+    height:min(48vh, 380px);
+    min-height:200px;
+  }
+  .sliders{
+    flex-direction:column;
+    gap:14px;
+    width:100%;
+    align-items:stretch;
+  }
+  .slider{
+    flex:1 1 auto;
+    max-width:none;
+    min-width:0;
+    gap:10px;
+    min-height:40px;
+  }
+  .slider label{min-width:52px;}
+  input[type="range"]{height:40px;}
+  input[type="range"]::-webkit-slider-thumb{
+    width:14px;
+    height:14px;
+    margin-top:-6.5px;
+  }
+  input[type="range"]::-moz-range-thumb{
+    width:14px;
+    height:14px;
+  }
+  .original-toggle{
+    min-height:36px;
+    padding:8px 12px;
+    font-size:11px;
+  }
+  .status{
+    bottom:calc(var(--pad) + 36px);
+    font-size:10px;
+  }
+}
+
+/* safe area */
+@supports (padding: max(0px)){
+  body{
+    padding-left:env(safe-area-inset-left);
+    padding-right:env(safe-area-inset-right);
+  }
+}
+</style>
+</head>
+<body>
+
+<header class="chrome chrome-top">
+  <div class="brand">
+    <a href="../">x.atomk.com</a>
+    <span class="tag">wash</span>
+  </div>
+  <div class="controls" role="group" aria-label="wash controls">
+    <button type="button" id="btnInk" aria-pressed="true">ink</button>
+    <button type="button" id="btnVermilion" aria-pressed="false">vermilion</button>
+    <button type="button" id="btnDownload" disabled>download</button>
+  </div>
+</header>
+
+<main>
+  <div class="stage">
+    <div class="dropzone" id="dropzone" tabindex="0" role="button" aria-label="Drop a photo here, or choose a file">
+      <div class="lead">Drop a photo here</div>
+      <button type="button" class="pick" id="pickBtn">or choose a file</button>
+    </div>
+    <div class="viewer" id="viewer">
+      <canvas id="out" aria-label="Ink wash rendering of your photo"></canvas>
+      <button type="button" class="original-toggle" id="origToggle" aria-pressed="false">original</button>
+    </div>
+  </div>
+
+  <div class="sliders" id="sliders">
+    <div class="slider">
+      <label for="darkRange">dark</label>
+      <input type="range" id="darkRange" min="0" max="100" value="50" step="1" aria-label="ink darkness">
+      <output id="darkOut" for="darkRange">50</output>
+    </div>
+    <div class="slider">
+      <label for="looseRange">loose</label>
+      <input type="range" id="looseRange" min="0" max="100" value="18" step="1" aria-label="wash looseness">
+      <output id="looseOut" for="looseRange">18</output>
+    </div>
+  </div>
+</main>
+
+<footer class="chrome chrome-bottom">
+  <div class="bottom-note" id="bottomNote">Drop a photo. It becomes ink.</div>
+  <div class="bottom-date">29 dec 2026</div>
+</footer>
+
+<div class="status" id="status" role="status" aria-live="polite"></div>
+
+<input type="file" id="fileInput" accept="image/*" aria-label="Choose a photo">
+
+<script>
+(function(){
+  "use strict";
+
+  // ---------- constants ----------
+  var PAPER = [242, 239, 232];      // #f2efe8
+  var INK   = [27, 26, 23];         // #1b1a17
+  var VERM  = [200, 64, 31];        // #c8401f
+  var VERM_DEEP = [92, 22, 12];     // deep ink-red for darkest parts
+
+  var MAX_PROC = 1400;              // long side processing cap
+  var PREVIEW_SCALE = 0.55;         // while dragging
+
+  // ---------- state ----------
+  var state = {
+    source: null,        // ImageBitmap or HTMLImageElement
+    srcW: 0,
+    srcH: 0,
+    dark: 50,
+    loose: 18,
+    mode: "ink",         // "ink" | "vermilion"
+    dragging: false,
+    showOriginal: false,
+    busy: false,
+    pendingRender: false,
+    procW: 0,
+    procH: 0,
+    procCanvas: null,    // offscreen canvas at processing res holding source pixels
+    procCtx: null,
+    srcData: null,       // ImageData of source at processing res
+    lumData: null,       // Float32Array luminance
+    grain: null,         // Float32Array paper grain
+    grainW: 0,
+    grainH: 0,
+    rafId: 0
+  };
+
+  // ---------- DOM ----------
+  var dropzone = document.getElementById("dropzone");
+  var pickBtn = document.getElementById("pickBtn");
+  var viewer = document.getElementById("viewer");
+  var canvas = document.getElementById("out");
+  var ctx = canvas.getContext("2d", { alpha: false });
+  var origToggle = document.getElementById("origToggle");
+  var sliders = document.getElementById("sliders");
+  var darkRange = document.getElementById("darkRange");
+  var looseRange = document.getElementById("looseRange");
+  var darkOut = document.getElementById("darkOut");
+  var looseOut = document.getElementById("looseOut");
+  var btnInk = document.getElementById("btnInk");
+  var btnVerm = document.getElementById("btnVermilion");
+  var btnDownload = document.getElementById("btnDownload");
+  var fileInput = document.getElementById("fileInput");
+  var bottomNote = document.getElementById("bottomNote");
+  var statusEl = document.getElementById("status");
+
+  // ---------- status ----------
+  var statusTimer = 0;
+  function showStatus(msg){
+    statusEl.textContent = msg;
+    statusEl.classList.add("show");
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function(){
+      statusEl.classList.remove("show");
+    }, 2600);
+  }
+
+  // ---------- file input ----------
+  function openPicker(){
+    fileInput.value = "";
+    fileInput.click();
+  }
+  pickBtn.addEventListener("click", function(e){
+    e.stopPropagation();
+    openPicker();
+  });
+  dropzone.addEventListener("click", openPicker);
+  dropzone.addEventListener("keydown", function(e){
+    if(e.key === "Enter" || e.key === " "){
+      e.preventDefault();
+      openPicker();
+    }
+  });
+  fileInput.addEventListener("change", function(){
+    if(fileInput.files && fileInput.files[0]){
+      handleFile(fileInput.files[0]);
+    }
+  });
+
+  // ---------- drag & drop anywhere ----------
+  var dragDepth = 0;
+  function isFileDrag(e){
+    if(!e.dataTransfer) return false;
+    var types = e.dataTransfer.types;
+    if(!types) return false;
+    for(var i=0;i<types.length;i++){
+      if(types[i] === "Files") return true;
+    }
+    return false;
+  }
+  window.addEventListener("dragenter", function(e){
+    if(!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth++;
+    dropzone.classList.add("dragover");
+  });
+  window.addEventListener("dragover", function(e){
+    if(!isFileDrag(e)) return;
+    e.preventDefault();
+    e.dataTransfer.dropEffect = "copy";
+  });
+  window.addEventListener("dragleave", function(e){
+    if(!isFileDrag(e)) return;
+    dragDepth = Math.max(0, dragDepth - 1);
+    if(dragDepth === 0) dropzone.classList.remove("dragover");
+  });
+  window.addEventListener("drop", function(e){
+    if(!isFileDrag(e)) return;
+    e.preventDefault();
+    dragDepth = 0;
+    dropzone.classList.remove("dragover");
+    var files = e.dataTransfer.files;
+    if(files && files.length){
+      handleFile(files[0]);
+    }
+  });
+
+  // ---------- paste ----------
+  window.addEventListener("paste", function(e){
+    var items = e.clipboardData && e.clipboardData.items;
+    if(!items) return;
+    for(var i=0;i<items.length;i++){
+      var it = items[i];
+      if(it.type && it.type.indexOf("image/") === 0){
+        var f = it.getAsFile();
+        if(f){
+          e.preventDefault();
+          handleFile(f);
+          return;
+        }
+      }
+    }
+  });
+
+  // ---------- file handling ----------
+  function handleFile(file){
+    if(!file || !file.type || file.type.indexOf("image/") !== 0){
+      showStatus("not an image");
+      return;
+    }
+    var url = URL.createObjectURL(file);
+    loadImage(url).then(function(img){
+      URL.revokeObjectURL(url);
+      setSource(img);
+    }).catch(function(){
+      URL.revokeObjectURL(url);
+      showStatus("could not read image");
+    });
+  }
+
+  function loadImage(url){
+    return new Promise(function(resolve, reject){
+      if(typeof createImageBitmap === "function"){
+        fetch(url).then(function(r){ return r.blob(); }).then(function(blob){
+          return createImageBitmap(blob, { imageOrientation: "from-image" });
+        }).then(function(bmp){
+          resolve(bmp);
+        }).catch(function(){
+          // fallback to Image
+          var img = new Image();
+          img.onload = function(){ resolve(img); };
+          img.onerror = function(){ reject(new Error("load failed")); };
+          img.src = url;
+        });
+      } else {
+        var img = new Image();
+        img.onload = function(){ resolve(img); };
+        img.onerror = function(){ reject(new Error("load failed")); };
+        img.src = url;
+      }
+    });
+  }
+
+  // ---------- set source ----------
+  function setSource(img){
+    var w = img.width || img.naturalWidth;
+    var h = img.height || img.naturalHeight;
+    if(!w || !h){
+      showStatus("could not read image");
+      return;
+    }
+    state.source = img;
+    state.srcW = w;
+    state.srcH = h;
+
+    // compute processing dimensions
+    var scale = Math.min(1, MAX_PROC / Math.max(w, h));
+    var pw = Math.max(1, Math.round(w * scale));
+    var ph = Math.max(1, Math.round(h * scale));
+    state.procW = pw;
+    state.procH = ph;
+
+    // offscreen canvas at processing res
+    var pc = document.createElement("canvas");
+    pc.width = pw;
+    pc.height = ph;
+    var pctx = pc.getContext("2d", { willReadFrequently: true });
+    pctx.imageSmoothingEnabled = true;
+    pctx.imageSmoothingQuality = "high";
+    pctx.drawImage(img, 0, 0, pw, ph);
+
+    state.procCanvas = pc;
+    state.procCtx = pctx;
+
+    // read pixels
+    var imgData;
+    try {
+      imgData = pctx.getImageData(0, 0, pw, ph);
+    } catch(err){
+      showStatus("could not read image");
+      return;
+    }
+    state.srcData = imgData;
+
+    // luminance
+    var data = imgData.data;
+    var n = pw * ph;
+    var lum = new Float32Array(n);
+    var minL = 1, maxL = 0;
+    for(var i=0, p=0; i<n; i++, p+=4){
+      var r = data[p], g = data[p+1], b = data[p+2];
+      var l = (0.2126*r + 0.7152*g + 0.0722*b) / 255;
+      lum[i] = l;
+      if(l < minL) minL = l;
+      if(l > maxL) maxL = l;
+    }
+    // contrast normalization via percentiles (sample)
+    var hist = new Uint32Array(256);
+    var step = Math.max(1, Math.floor(n / 20000));
+    var count = 0;
+    for(var j=0; j<n; j+=step){
+      var idx = Math.min(255, Math.max(0, Math.round(lum[j] * 255)));
+      hist[idx]++;
+      count++;
+    }
+    var lo = 0, hi = 255;
+    var acc = 0, loTarget = count * 0.01, hiTarget = count * 0.99;
+    for(var k=0;k<256;k++){
+      acc += hist[k];
+      if(acc >= loTarget){ lo = k; break; }
+    }
+    acc = 0;
+    for(var k2=255;k2>=0;k2--){
+      acc += hist[k2];
+      if(acc >= count - hiTarget){ hi = k2; break; }
+    }
+    var loF = lo / 255, hiF = hi / 255;
+    if(hiF - loF < 0.08){
+      loF = 0; hiF = 1;
+    }
+    var range = hiF - loF;
+    for(var m=0; m<n; m++){
+      var v = (lum[m] - loF) / range;
+      if(v < 0) v = 0;
+      else if(v > 1) v = 1;
+      lum[m] = v;
+    }
+    state.lumData = lum;
+
+    // build deterministic paper grain
+    buildGrain(pw, ph);
+
+    // show viewer
+    dropzone.style.display = "none";
+    viewer.classList.add("active");
+    sliders.classList.add("active");
+    btnDownload.disabled = false;
+    bottomNote.textContent = "Adjust the wash.";
+
+    // size display canvas
+    sizeCanvas();
+
+    // render
+    requestRender(false);
+  }
+
+  // ---------- grain ----------
+  function buildGrain(w, h){
+    // deterministic value noise at two scales
+    var g = new Float32Array(w * h);
+    var seed = 1337;
+    function rand(){
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+    // coarse grid
+    var cell = 3;
+    var gw = Math.ceil(w / cell) + 2;
+    var gh = Math.ceil(h / cell) + 2;
+    var grid = new Float32Array(gw * gh);
+    for(var i=0;i<grid.length;i++) grid[i] = rand();
+    // fine grid
+    var cell2 = 1;
+    var gw2 = w + 2;
+    var gh2 = h + 2;
+    var grid2 = new Float32Array(gw2 * gh2);
+    for(var i2=0;i2<grid2.length;i2++) grid2[i2] = rand();
+
+    for(var y=0;y<h;y++){
+      var fy = y / cell;
+      var y0 = Math.floor(fy);
+      var ty = fy - y0;
+      ty = ty * ty * (3 - 2 * ty);
+      for(var x=0;x<w;x++){
+        var fx = x / cell;
+        var x0 = Math.floor(fx);
+        var tx = fx - x0;
+        tx = tx * tx * (3 - 2 * tx);
+        var a = grid[y0 * gw + x0];
+        var b = grid[y0 * gw + x0 + 1];
+        var c = grid[(y0 + 1) * gw + x0];
+        var d = grid[(y0 + 1) * gw + x0 + 1];
+        var top = a + (b - a) * tx;
+        var bot = c + (d - c) * tx;
+        var coarse = top + (bot - top) * ty;
+        var fine = grid2[(y + 1) * gw2 + (x + 1)];
+        // combine: mostly coarse, a touch of fine
+        g[y * w + x] = (coarse * 0.75 + fine * 0.25) - 0.5;
+      }
+    }
+    state.grain = g;
+    state.grainW = w;
+    state.grainH = h;
+  }
+
+  // ---------- blur (separable box x3) ----------
+  function boxBlur(src, w, h, radius, dst){
+    if(radius < 1){
+      dst.set(src);
+      return;
+    }
+    var tmp = new Float32Array(w * h);
+    // horizontal
+    boxBlurH(src, tmp, w, h, radius);
+    // vertical
+    boxBlurV(tmp, dst, w, h, radius);
+  }
+
+  function boxBlurH(src, dst, w, h, r){
+    var inv = 1 / (r * 2 + 1);
+    for(var y=0;y<h;y++){
+      var row = y * w;
+      var sum = 0;
+      // init window
+      for(var x=-r; x<=r; x++){
+        var xi = x < 0 ? 0 : (x >= w ? w - 1 : x);
+        sum += src[row + xi];
+      }
+      for(var x2=0; x2<w; x2++){
+        dst[row + x2] = sum * inv;
+        var outX = x2 - r;
+        var inX = x2 + r + 1;
+        if(outX < 0) outX = 0;
+        if(inX >= w) inX = w - 1;
+        sum += src[row + inX] - src[row + outX];
+      }
+    }
+  }
+
+  function boxBlurV(src, dst, w, h, r){
+    var inv = 1 / (r * 2 + 1);
+    for(var x=0;x<w;x++){
+      var sum = 0;
+      for(var y=-r; y<=r; y++){
+        var yi = y < 0 ? 0 : (y >= h ? h - 1 : y);
+        sum += src[yi * w + x];
+      }
+      for(var y2=0; y2<h; y2++){
+        dst[y2 * w + x] = sum * inv;
+        var outY = y2 - r;
+        var inY = y2 + r + 1;
+        if(outY < 0) outY = 0;
+        if(inY >= h) inY = h - 1;
+        sum += src[inY * w + x] - src[outY * w + x];
+      }
+    }
+  }
+
+  function gaussianApprox(src, w, h, radius, dst){
+    if(radius < 1){
+      dst.set(src);
+      return;
+    }
+    var tmp = new Float32Array(w * h);
+    var r = Math.max(1, Math.round(radius));
+    boxBlur(src, w, h, r, tmp);
+    boxBlur(tmp, w, h, r, tmp);
+    boxBlur(tmp, w, h, r, dst);
+  }
+
+  // ---------- render ----------
+  function requestRender(immediate){
+    if(state.busy){
+      state.pendingRender = true;
+      return;
+    }
+    if(state.rafId) return;
+    state.rafId = requestAnimationFrame(function(){
+      state.rafId = 0;
+      render(immediate);
+    });
+  }
+
+  function sizeCanvas(){
+    if(!state.source) return;
+    var dpr = Math.min(window.devicePixelRatio || 1, 2);
+    var cw = state.procW;
+    var ch = state.procH;
+    // display at processing resolution * dpr for sharpness, but cap
+    var dispW = Math.round(cw * dpr);
+    var dispH = Math.round(ch * dpr);
+    if(canvas.width !== dispW || canvas.height !== dispH){
+      canvas.width = dispW;
+      canvas.height = dispH;
+    }
+    // CSS size: fit within stage
+    var stage = canvas.parentElement.parentElement;
+    var availW = stage.clientWidth;
+    var availH = stage.clientHeight;
+    if(availW <= 0 || availH <= 0){
+      // fallback
+      var vw = window.innerWidth - 2 * 28;
+      var vh = window.innerHeight - 200;
+      availW = vw; availH = vh;
+    }
+    var aspect = cw / ch;
+    var cssW = availW;
+    var cssH = cssW / aspect;
+    if(cssH > availH){
+      cssH = availH;
+      cssW = cssH * aspect;
+    }
+    canvas.style.width = Math.max(1, Math.floor(cssW)) + "px";
+    canvas.style.height = Math.max(1, Math.floor(cssH)) + "px";
+  }
+
+  function render(immediate){
+    if(!state.source || !state.srcData) return;
+    state.busy = true;
+
+    var w = state.procW;
+    var h = state.procH;
+    var n = w * h;
+
+    // if showing original, just draw source
+    if(state.showOriginal){
+      drawOriginal();
+      state.busy = false;
+      if(state.pendingRender){ state.pendingRender = false; requestRender(false); }
+      return;
+    }
+
+    // parameters
+    var dark = state.dark / 100;       // 0..1
+    var loose = state.loose / 100;     // 0..1
+
+    // tone curve
+    // gamma: higher dark -> lower gamma (more ink in midtones)
+    // gain: higher dark -> deeper blacks
+    var gamma = 2.3 - dark * 1.7;      // dark=0 -> 2.6 (light), dark=1 -> 0.7 (deep)
+    if(gamma < 0.5) gamma = 0.5;
+    var gain = 0.7 + dark * 0.6;     // dark=0 -> 0.55, dark=1 -> 1.2
+    var lift = 0.06 * (1 - dark);      // slight paper lift at low dark
+
+    // density array
+    var density = new Float32Array(n);
+    var lum = state.lumData;
+    for(var i=0;i<n;i++){
+      var l = lum[i];
+      // density = pow(1 - lum, gamma) * gain
+      var d = Math.pow(1 - l, gamma) * gain;
+      d = d - lift;
+      if(d < 0) d = 0;
+      else if(d > 1) d = 1;
+      density[i] = d;
+    }
+
+    // loose: blur density
+    // radius scales with loose and image size
+    var maxDim = Math.max(w, h);
+    var blurRadius = loose * loose * maxDim * 0.016; // up to ~4.5% of long side
+    var blurred = density;
+    if(blurRadius >= 1){
+      blurred = new Float32Array(n);
+      gaussianApprox(density, w, h, blurRadius, blurred);
+    }
+
+    // edge pooling: compute edges from blurred luminance
+    // use gradient magnitude of a blurred luminance
+    var edgeStrength = 0.55 * (1 - loose * 0.85); // fades with looseness
+    var edge = null;
+    if(edgeStrength > 0.01){
+      // blur luminance slightly for edge detection
+      var lumBlur = new Float32Array(n);
+      var lumBlurR = Math.max(1, Math.round(maxDim * 0.004));
+      gaussianApprox(lum, w, h, lumBlurR, lumBlur);
+      // gradient magnitude (Sobel-ish)
+      edge = new Float32Array(n);
+      for(var y=1;y<h-1;y++){
+        var row = y * w;
+        for(var x=1;x<w-1;x++){
+          var idx = row + x;
+          var gx = (lumBlur[idx - w + 1] + 2*lumBlur[idx + 1] + lumBlur[idx + w + 1])
+                 - (lumBlur[idx - w - 1] + 2*lumBlur[idx - 1] + lumBlur[idx + w - 1]);
+          var gy = (lumBlur[idx + w - 1] + 2*lumBlur[idx + w] + lumBlur[idx + w + 1])
+                 - (lumBlur[idx - w - 1] + 2*lumBlur[idx - w] + lumBlur[idx - w + 1]);
+          var mag = Math.sqrt(gx*gx + gy*gy);
+          edge[idx] = mag;
+        }
+      }
+      // normalize edge a bit
+      var maxE = 0;
+      for(var k=0;k<n;k++){ if(edge[k] > maxE) maxE = edge[k]; }
+      if(maxE > 0){
+        var invE = 1 / maxE;
+        for(var k2=0;k2<n;k2++){
+          edge[k2] *= invE;
+        }
+      }
+    }
+
+    // paper grain
+    var grain = state.grain;
+    var grainAmp = 0.045;
+
+    // color setup
+    var isVerm = state.mode === "vermilion";
+    var inkR = isVerm ? VERM[0] : INK[0];
+    var inkG = isVerm ? VERM[1] : INK[1];
+    var inkB = isVerm ? VERM[2] : INK[2];
+    var deepR = isVerm ? VERM_DEEP[0] : INK[0];
+    var deepG = isVerm ? VERM_DEEP[1] : INK[1];
+    var deepB = isVerm ? VERM_DEEP[2] : INK[2];
+
+    // output ImageData at processing res
+    var out = ctx.createImageData(w, h);
+    var od = out.data;
+
+    for(var i2=0; i2<n; i2++){
+      var d = blurred[i2];
+
+      // edge pooling: darken along edges
+      if(edge){
+        var e = edge[i2];
+        // only darken where there is some ink or near edges
+        var edgeDark = e * edgeStrength * 0.55;
+        d = d + edgeDark * (1 - d * 0.5);
+        if(d > 1) d = 1;
+      }
+
+      // grain: multiply into paper and ink
+      var g = grain[i2] * grainAmp;
+      // paper variation
+      var paperR = PAPER[0] + g * 255 * 0.5;
+      var paperG = PAPER[1] + g * 255 * 0.5;
+      var paperB = PAPER[2] + g * 255 * 0.5;
+      if(paperR > 255) paperR = 255;
+      if(paperG > 255) paperG = 255;
+      if(paperB > 255) paperB = 255;
+      if(paperR < 0) paperR = 0;
+      if(paperG < 0) paperG = 0;
+      if(paperB < 0) paperB = 0;
+
+      // ink color with deep lean for darkest parts
+      var deepMix = 0;
+      if(isVerm){
+        // darkest parts lean toward deep ink-red
+        deepMix = Math.max(0, (d - 0.55) / 0.45);
+        if(deepMix > 1) deepMix = 1;
+        deepMix = deepMix * deepMix;
+      }
+      var iR = inkR + (deepR - inkR) * deepMix;
+      var iG = inkG + (deepG - inkG) * deepMix;
+      var iB = inkB + (deepB - inkB) * deepMix;
+
+      // ink grain: slightly vary ink density
+      var inkGrain = 1 + g * 0.35;
+      var dd = d * inkGrain;
+      if(dd > 1) dd = 1;
+      if(dd < 0) dd = 0;
+
+      // composite: paper * (1 - dd) + ink * dd
+      var r = paperR * (1 - dd) + iR * dd;
+      var gg = paperG * (1 - dd) + iG * dd;
+      var b = paperB * (1 - dd) + iB * dd;
+
+      var p = i2 * 4;
+      od[p] = r;
+      od[p+1] = gg;
+      od[p+2] = b;
+      od[p+3] = 255;
+    }
+
+    // put to display canvas (scaled)
+    var tmpCanvas = document.createElement("canvas");
+    tmpCanvas.width = w;
+    tmpCanvas.height = h;
+    var tctx = tmpCanvas.getContext("2d");
+    tctx.putImageData(out, 0, 0);
+
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(tmpCanvas, 0, 0, canvas.width, canvas.height);
+
+    state.busy = false;
+    if(state.pendingRender){
+      state.pendingRender = false;
+      requestRender(false);
+    }
+  }
+
+  function drawOriginal(){
+    if(!state.source) return;
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = "high";
+    ctx.drawImage(state.source, 0, 0, canvas.width, canvas.height);
+  }
+
+  // ---------- sliders ----------
+  function onSliderInput(){
+    state.dark = parseInt(darkRange.value, 10);
+    state.loose = parseInt(looseRange.value, 10);
+    darkOut.textContent = state.dark;
+    looseOut.textContent = state.loose;
+    requestRender(false);
+  }
+  darkRange.addEventListener("input", onSliderInput);
+  looseRange.addEventListener("input", onSliderInput);
+  darkRange.addEventListener("change", function(){
+    state.dragging = false;
+    requestRender(true);
+  });
+  looseRange.addEventListener("change", function(){
+    state.dragging = false;
+    requestRender(true);
+  });
+  darkRange.addEventListener("pointerdown", function(){ state.dragging = true; });
+  looseRange.addEventListener("pointerdown", function(){ state.dragging = true; });
+  window.addEventListener("pointerup", function(){
+    if(state.dragging){
+      state.dragging = false;
+      requestRender(true);
+    }
+  });
+
+  // ---------- mode buttons ----------
+  function setMode(mode){
+    state.mode = mode;
+    btnInk.setAttribute("aria-pressed", mode === "ink" ? "true" : "false");
+    btnVerm.setAttribute("aria-pressed", mode === "vermilion" ? "true" : "false");
+    requestRender(true);
+  }
+  btnInk.addEventListener("click", function(){ setMode("ink"); });
+  btnVerm.addEventListener("click", function(){ setMode("vermilion"); });
+
+  // ---------- original toggle ----------
+  origToggle.addEventListener("click", function(){
+    state.showOriginal = !state.showOriginal;
+    origToggle.setAttribute("aria-pressed", state.showOriginal ? "true" : "false");
+    requestRender(true);
+  });
+  // hold to peek
+  origToggle.addEventListener("pointerdown", function(e){
+    if(e.pointerType === "mouse"){
+      state.showOriginal = true;
+      origToggle.setAttribute("aria-pressed", "true");
+      requestRender(true);
+    }
+  });
+  origToggle.addEventListener("pointerup", function(e){
+    if(e.pointerType === "mouse"){
+      state.showOriginal = false;
+      origToggle.setAttribute("aria-pressed", "false");
+      requestRender(true);
+    }
+  });
+  origToggle.addEventListener("pointerleave", function(e){
+    if(e.pointerType === "mouse" && state.showOriginal){
+      state.showOriginal = false;
+      origToggle.setAttribute("aria-pressed", "false");
+      requestRender(true);
+    }
+  });
+
+  // ---------- download ----------
+  btnDownload.addEventListener("click", function(){
+    if(!state.source || btnDownload.disabled) return;
+    // render at processing resolution to an offscreen canvas
+    var w = state.procW;
+    var h = state.procH;
+    var n = w * h;
+
+    // We need to re-render at processing res. Use a dedicated function.
+    var outCanvas = document.createElement("canvas");
+    outCanvas.width = w;
+    outCanvas.height = h;
+    var octx = outCanvas.getContext("2d");
+
+    // temporarily render to outCanvas by reusing render logic
+    // We'll call a helper that writes to a given context
+    renderToContext(octx, w, h);
+
+    var filename = state.mode === "vermilion" ? "vermilion-wash.png" : "ink-wash.png";
+    if(outCanvas.toBlob){
+      outCanvas.toBlob(function(blob){
+        if(!blob){ showStatus("could not export"); return; }
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+      }, "image/png");
+    } else {
+      // fallback
+      var url = outCanvas.toDataURL("image/png");
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+    }
+  });
+
+  // render to a specific context at processing resolution
+  function renderToContext(octx, w, h){
+    if(!state.source || !state.srcData) return;
+    var n = w * h;
+    var dark = state.dark / 100;
+    var loose = state.loose / 100;
+
+    var gamma = 2.3 - dark * 1.7;
+    if(gamma < 0.5) gamma = 0.5;
+    var gain = 0.7 + dark * 0.6;
+    var lift = 0.06 * (1 - dark);
+
+    var density = new Float32Array(n);
+    var lum = state.lumData;
+    for(var i=0;i<n;i++){
+      var l = lum[i];
+      var d = Math.pow(1 - l, gamma) * gain;
+      d = d - lift;
+      if(d < 0) d = 0;
+      else if(d > 1) d = 1;
+      density[i] = d;
+    }
+
+    var maxDim = Math.max(w, h);
+    var blurRadius = loose * loose * maxDim * 0.016;
+    var blurred = density;
+    if(blurRadius >= 1){
+      blurred = new Float32Array(n);
+      gaussianApprox(density, w, h, blurRadius, blurred);
+    }
+
+    var edgeStrength = 0.55 * (1 - loose * 0.85);
+    var edge = null;
+    if(edgeStrength > 0.01){
+      var lumBlur = new Float32Array(n);
+      var lumBlurR = Math.max(1, Math.round(maxDim * 0.004));
+      gaussianApprox(lum, w, h, lumBlurR, lumBlur);
+      edge = new Float32Array(n);
+      for(var y=1;y<h-1;y++){
+        var row = y * w;
+        for(var x=1;x<w-1;x++){
+          var idx = row + x;
+          var gx = (lumBlur[idx - w + 1] + 2*lumBlur[idx + 1] + lumBlur[idx + w + 1])
+                 - (lumBlur[idx - w - 1] + 2*lumBlur[idx - 1] + lumBlur[idx + w - 1]);
+          var gy = (lumBlur[idx + w - 1] + 2*lumBlur[idx + w] + lumBlur[idx + w + 1])
+                 - (lumBlur[idx - w - 1] + 2*lumBlur[idx - w] + lumBlur[idx - w + 1]);
+          var mag = Math.sqrt(gx*gx + gy*gy);
+          edge[idx] = mag;
+        }
+      }
+      var maxE = 0;
+      for(var k=0;k<n;k++){ if(edge[k] > maxE) maxE = edge[k]; }
+      if(maxE > 0){
+        var invE = 1 / maxE;
+        for(var k2=0;k2<n;k2++){
+          edge[k2] *= invE;
+        }
+      }
+    }
+
+    var grain = state.grain;
+    var grainAmp = 0.045;
+
+    var isVerm = state.mode === "vermilion";
+    var inkR = isVerm ? VERM[0] : INK[0];
+    var inkG = isVerm ? VERM[1] : INK[1];
+    var inkB = isVerm ? VERM[2] : INK[2];
+    var deepR = isVerm ? VERM_DEEP[0] : INK[0];
+    var deepG = isVerm ? VERM_DEEP[1] : INK[1];
+    var deepB = isVerm ? VERM_DEEP[2] : INK[2];
+
+    var out = octx.createImageData(w, h);
+    var od = out.data;
+
+    for(var i2=0; i2<n; i2++){
+      var d = blurred[i2];
+      if(edge){
+        var e = edge[i2];
+        var edgeDark = e * edgeStrength * 0.55;
+        d = d + edgeDark * (1 - d * 0.5);
+        if(d > 1) d = 1;
+      }
+      var g = grain[i2] * grainAmp;
+      var paperR = PAPER[0] + g * 255 * 0.5;
+      var paperG = PAPER[1] + g * 255 * 0.5;
+      var paperB = PAPER[2] + g * 255 * 0.5;
+      if(paperR > 255) paperR = 255;
+      if(paperG > 255) paperG = 255;
+      if(paperB > 255) paperB = 255;
+      if(paperR < 0) paperR = 0;
+      if(paperG < 0) paperG = 0;
+      if(paperB < 0) paperB = 0;
+
+      var deepMix = 0;
+      if(isVerm){
+        deepMix = Math.max(0, (d - 0.55) / 0.45);
+        if(deepMix > 1) deepMix = 1;
+        deepMix = deepMix * deepMix;
+      }
+      var iR = inkR + (deepR - inkR) * deepMix;
+      var iG = inkG + (deepG - inkG) * deepMix;
+      var iB = inkB + (deepB - inkB) * deepMix;
+
+      var inkGrain = 1 + g * 0.35;
+      var dd = d * inkGrain;
+      if(dd > 1) dd = 1;
+      if(dd < 0) dd = 0;
+
+      var r = paperR * (1 - dd) + iR * dd;
+      var gg = paperG * (1 - dd) + iG * dd;
+      var b = paperB * (1 - dd) + iB * dd;
+
+      var p = i2 * 4;
+      od[p] = r;
+      od[p+1] = gg;
+      od[p+2] = b;
+      od[p+3] = 255;
+    }
+    octx.putImageData(out, 0, 0);
+  }
+
+  // ---------- resize ----------
+  var resizeTimer = 0;
+  window.addEventListener("resize", function(){
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(function(){
+      if(state.source){
+        sizeCanvas();
+        requestRender(true);
+      }
+    }, 120);
+  });
+
+  // ---------- init ----------
+  darkOut.textContent = darkRange.value;
+  looseOut.textContent = looseRange.value;
+
+  // prevent default drag on page for non-files
+  window.addEventListener("dragover", function(e){
+    if(!isFileDrag(e)) e.preventDefault();
+  });
+  window.addEventListener("drop", function(e){
+    if(!isFileDrag(e)) e.preventDefault();
+  });
+
+})();
+</script>
+</body>
+</html>

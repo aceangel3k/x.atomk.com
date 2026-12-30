@@ -1,0 +1,36 @@
+# Backups and temporary editor files
+*.bak
+*.bak*
+*.orig
+*.orig*
+*~
+*.swp
+*.swo
+*.tmp
+x-backups/
+_export-*.tar.gz
+
+# Operating system files
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+coverage/
+.cache/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Logs, credentials, and server configuration
+*.log
+.env
+.env.*
+*.pem
+*.key
+nginx*.conf

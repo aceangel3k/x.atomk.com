@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>x.atomk.com — experiments</title>
+  <link rel="stylesheet" href="styles.css?v=cal1">
+</head>
+<body>
+  <a class="skip" href="#stage">Skip to content</a>
+
+  <header class="topbar">
+    <div class="topbar__left">
+      <a class="sitename" href="#/">x.atomk.com</a>
+      <span class="topbar__label">experiments</span>
+    </div>
+    <div class="topbar__right">
+      <span class="topbar__year">2026</span>
+      <span class="topbar__count" id="count">3 experiments</span>
+    </div>
+  </header>
+
+  <main id="stage" class="stage" tabindex="-1" aria-live="polite">
+    <!-- rendered by app.js -->
+  </main>
+
+  <section class="calendar" aria-label="Calendar navigation">
+    <div class="calendar__inner">
+      <div class="calendar__bar">
+        <button class="calnav" id="cal-prev" type="button">Previous</button>
+        <div class="calendar__names" id="month-names" role="tablist" aria-label="Months"></div>
+        <button class="calnav" id="cal-next" type="button">Next</button>
+      </div>
+      <div class="calendar__months" id="months" aria-label="Months shown">
+        <!-- rendered by app.js -->
+      </div>
+    </div>
+  </section>
+
+  <script src="app.js?v=cal7"></script>
+</body>
+</html>
