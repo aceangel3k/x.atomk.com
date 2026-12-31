@@ -10,6 +10,13 @@
 
   var EXPERIMENTS = [
     {
+      slug: "aero",
+      title: "Aero Atrium",
+      url: "/aero/",
+      note: "Smash-style mecha fighter. Lose your mech, eject at lemming scale, race for the spare.",
+      date: "2026-12-31"
+    },
+    {
       slug: "senna",
       title: "Senna",
       url: "https://x.atomk.com/senna/",

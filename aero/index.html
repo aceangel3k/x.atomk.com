@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Aero Atrium · x.atomk.com</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=8">
+</head>
+<body>
+  <header class="chrome chrome-top">
+    <div class="brand">
+      <a href="https://x.atomk.com/">x.atomk.com</a>
+      <span class="tag">aero atrium</span>
+    </div>
+    <span class="date-label">dec 31, 2026</span>
+  </header>
+
+  <div class="page">
+    <div class="masthead">
+      <div class="masthead-left">
+        <p class="kicker">three.js · anime mecha fighter</p>
+        <h1 class="title">Aero Atrium</h1>
+      </div>
+      <p class="blurb">Lose your mech and you eject as a tiny pixel pilot. Climb to the background gantry and hold E to commandeer the hibernating spare before your O2 runs out.</p>
+    </div>
+
+    <main class="stage-wrap">
+      <div class="stage-frame" id="stageFrame">
+        <div class="canvas-stack" id="canvasStack">
+          <canvas id="stage3d" aria-label="Aero Atrium 3D mecha platform fighter"></canvas>
+          <canvas id="hud2d" aria-hidden="true"></canvas>
+        </div>
+      </div>
+    </main>
+
+    <section class="controls" aria-label="Game controls">
+      <div class="actions">
+        <button id="restartBtn" class="btn btn-primary" type="button">Restart</button>
+        <button id="soundBtn" class="btn" type="button" aria-pressed="false">Sound off</button>
+      </div>
+      <div class="legend" aria-label="Keyboard controls">
+        <span><kbd>A</kbd><kbd>D</kbd> Move</span>
+        <span><kbd>W</kbd>/<kbd>Space</kbd> Jump/Climb</span>
+        <span><kbd>J</kbd> 3-Hit / Air Punch</span>
+        <span><kbd>A/D</kbd>+<kbd>J</kbd> Smash / Air Kick</span>
+        <span><kbd>W</kbd>+<kbd>J</kbd> Uppercut</span>
+        <span><kbd>S</kbd>+<kbd>J</kbd> Sweep</span>
+        <span><kbd>K</kbd> Missiles</span>
+        <span><kbd>L</kbd> Shield</span>
+        <span><kbd>E</kbd> Wake Spare</span>
+      </div>
+    </section>
+
+    <section class="touch-pad" aria-label="Touch controls">
+      <div class="touch-dpad">
+        <button class="tbtn" data-key="left" type="button" aria-label="Left">◀</button>
+        <div class="touch-vcol">
+          <button class="tbtn" data-key="up" type="button" aria-label="Jump or Climb">▲</button>
+          <button class="tbtn" data-key="down" type="button" aria-label="Down">▼</button>
+        </div>
+        <button class="tbtn" data-key="right" type="button" aria-label="Right">▶</button>
+      </div>
+      <div class="touch-actions">
+        <button class="tbtn tbtn-atk" data-key="attack" type="button">ATK</button>
+        <button class="tbtn" data-key="special" type="button">MSL</button>
+        <button class="tbtn" data-key="shield" type="button">SHD</button>
+        <button class="tbtn tbtn-e" data-key="interact" type="button">E</button>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="src/main.js?v=8"></script>
+</body>
+</html>
