@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js?v=15';
 
 // Frutiger Aero Utopia City & Glass Atrium Deck 07
 // Inspired by the attached reference: glossy curved chrome-and-glass towers,
@@ -7,20 +7,60 @@ import * as THREE from '../vendor/three.module.js';
 // reflective turquoise water basin with white arches, bright sunlit sky + lens flare.
 
 export const WORLD_GEOM = {
-  mainDeck: { x: -7.8, y: 0, w: 15.6, h: 0.9 },
-  platforms: [
-    { x: -9.6, y: 2.6, w: 4.4, h: 0.32 },  // left
-    { x: 5.2,  y: 2.6, w: 4.4, h: 0.32 },  // right
-    { x: -2.3, y: 6.95, w: 4.6, h: 0.26 }, // top-center (cleanly above spare bay!)
+  // Central deck stays the reference surface. Full stage is ~1.74x the old 15.6 width.
+  mainDeck: { x: -8.8, y: 0, w: 15.4, h: 0.9 },
+  solids: [
+    { x: -13.6, y: -1.05, w: 4.8, h: 0.7, kind: 'wing' },
+    { x: -8.8, y: 0, w: 15.4, h: 0.9, kind: 'deck' },
+    { x: 11.4, y: 1.55, w: 2.2, h: 0.7, kind: 'upper' },
   ],
-  gantry: { x: -4.8, y: 3.6, w: 9.6, h: 0.30, z: -3.6 },
+  slopes: [
+    { x0: 6.6, y0: 0, x1: 11.4, y1: 1.55 },
+  ],
+  platforms: [
+    { x: -12.0, y: 2.55, w: 3.3, h: 0.28 },
+    { x: 2.6, y: 3.05, w: 3.5, h: 0.28 },
+    { x: -1.55, y: 6.35, w: 3.1, h: 0.24 },
+    { x: -6.7, y: 2.15, w: 3.1, h: 0.2, soft: true },
+  ],
+  mover: { x: 8.7, y: 3.45, w: 2.5, h: 0.22, cx: 8.7, cy: 3.45, rx: 1.55, ry: 0.48, speed: 0.42, phase: 0 },
+  stage: { left: -13.6, right: 13.6 },
+  gantry: { x: -7.4, y: 3.6, w: 14.8, h: 0.30, z: -3.6 },
   ladders: [
-    { x: -4.2, y0: 0, y1: 3.6 },
-    { x: 4.2,  y0: 0, y1: 3.6 },
+    { x: -5.6, y0: 0, y1: 3.6 },
+    { x: 5.6, y0: 0, y1: 3.6 },
   ],
   bay: { x: 0, y: 3.6, z: -3.6, r: 1.35 },
-  blastZones: { left: -15.0, right: 15.0, top: 12.6, bottom: -6.8 },
+  blastZones: { left: -24.5, right: 24.5, top: 14.2, bottom: -8.2 },
+  pool: { x: -6.55, w: 2.8 },
 };
+
+export function slopeY(s, x) {
+  const t = (x - s.x0) / (s.x1 - s.x0);
+  return s.y0 + (s.y1 - s.y0) * t;
+}
+
+export function supportAt(x, footY, dropLock = 0) {
+  let best = null;
+  const consider = (y, extra) => {
+    if (footY < y - 0.55) return;
+    if (!best || y > best.y) best = { y, ...extra };
+  };
+  for (const s of WORLD_GEOM.solids) {
+    if (x >= s.x - 0.2 && x <= s.x + s.w + 0.2) consider(s.y, { solid: true });
+  }
+  for (const s of WORLD_GEOM.slopes) {
+    if (x >= s.x0 - 0.05 && x <= s.x1 + 0.05) consider(slopeY(s, x), { solid: true, slope: true });
+  }
+  if (dropLock <= 0) {
+    for (const p of WORLD_GEOM.platforms) {
+      if (x >= p.x - 0.15 && x <= p.x + p.w + 0.15) consider(p.y, { solid: false });
+    }
+    const m = WORLD_GEOM.mover;
+    if (x >= m.x - m.w / 2 && x <= m.x + m.w / 2) consider(m.y, { solid: false, mover: true });
+  }
+  return best;
+}
 
 function makeCanvasTex(w, h, draw) {
   const c = document.createElement('canvas');
@@ -316,38 +356,205 @@ export function createAeroWorld(scene) {
     craftList.push({ mesh: g, baseY: y, dir, speed: (2.2 + (i % 3) * 1.1) * dir, phase: i * 1.4 });
   }
 
-  // 8. FOREGROUND STAGE: AERO ATRIUM, DECK 07 + 3 DROP-THROUGH PLATFORMS
-  const d = WORLD_GEOM.mainDeck;
+  // 8. FOREGROUND STAGE: wider asymmetric Aero deck
   const deckGroup = new THREE.Group();
   const deckMat = new THREE.MeshStandardMaterial({ map: makeDeckLabelTex(), roughness: 0.22, metalness: 0.18 });
-  const deckBox = new THREE.Mesh(new THREE.BoxGeometry(d.w, d.h, 3.0), [
-    matWhiteGloss, matWhiteGloss, matWhiteGloss, matChrome, deckMat, matWhiteGloss,
-  ]);
-  deckBox.name = 'deckBox';
-  deckBox.position.set(0, -d.h / 2, 0);
-  deckGroup.add(deckBox);
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xd8fbff, metalness: 0.25, roughness: 0.08, transparent: true, opacity: 0.72 });
+  const keelMat = new THREE.MeshStandardMaterial({ color: 0x304a5e, metalness: 0.6, roughness: 0.35 });
+  function addSolid(sol, topMat) {
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(sol.w, sol.h, 3.0), [
+      matWhiteGloss, matWhiteGloss, topMat || matWhiteGloss, matChrome, sol.kind === 'deck' ? deckMat : matWhiteGloss, matWhiteGloss,
+    ]);
+    if (sol.kind === 'deck') mesh.name = 'deckBox';
+    mesh.position.set(sol.x + sol.w / 2, sol.y - sol.h / 2, 0);
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    deckGroup.add(mesh);
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(sol.w + 0.06, 0.10, 0.08), matAquaGlow);
+    rim.position.set(sol.x + sol.w / 2, sol.y - 0.10, 1.52);
+    deckGroup.add(rim);
+    const keelH = sol.kind === 'deck' ? 0.72 : 0.42;
+    const keel = new THREE.Mesh(
+      new THREE.BoxGeometry(Math.max(0.6, sol.w - (sol.kind === 'deck' ? 1.6 : 0.5)), keelH, 2.15),
+      keelMat
+    );
+    keel.position.set(sol.x + sol.w / 2, sol.y - sol.h - keelH / 2, 0);
+    keel.castShadow = true;
+    keel.receiveShadow = true;
+    deckGroup.add(keel);
+  }
+  for (const sol of WORLD_GEOM.solids) addSolid(sol);
 
-  // Glowing aqua LED trim along deck front edge
-  const deckRim = new THREE.Mesh(new THREE.BoxGeometry(d.w + 0.08, 0.10, 0.08), matAquaGlow);
-  deckRim.position.set(0, -0.10, 1.52);
-  deckGroup.add(deckRim);
+  // Sloped glass ramp from the main deck up to the right upper wing
+  const ramp = WORLD_GEOM.slopes[0];
+  const rampLen = Math.hypot(ramp.x1 - ramp.x0, ramp.y1 - ramp.y0);
+  const rampAngle = Math.atan2(ramp.y1 - ramp.y0, ramp.x1 - ramp.x0);
+  const rampMesh = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.22, 2.7), glassMat);
+  rampMesh.position.set((ramp.x0 + ramp.x1) / 2, (ramp.y0 + ramp.y1) / 2 - 0.11, 0);
+  rampMesh.rotation.z = rampAngle;
+  rampMesh.receiveShadow = true;
+  deckGroup.add(rampMesh);
+  const rampRim = new THREE.Mesh(new THREE.BoxGeometry(rampLen, 0.05, 0.06), matAquaGlow);
+  rampRim.position.set((ramp.x0 + ramp.x1) / 2, (ramp.y0 + ramp.y1) / 2 + 0.02, 1.38);
+  rampRim.rotation.z = rampAngle;
+  deckGroup.add(rampRim);
 
-  // Structural chrome underside keel
-  const keel = new THREE.Mesh(new THREE.BoxGeometry(d.w - 2.4, 0.65, 2.0), new THREE.MeshStandardMaterial({ color: 0x304a5e, metalness: 0.6, roughness: 0.35 }));
-  keel.position.set(0, -d.h - 0.32, 0);
-  deckGroup.add(keel);
+  // Shallow reflective pool set into the main deck, under the soft platform
+  const pool = WORLD_GEOM.pool;
+  const poolMesh = new THREE.Mesh(
+    new THREE.BoxGeometry(pool.w, 0.06, 1.7),
+    new THREE.MeshStandardMaterial({ color: 0x4fe0f2, metalness: 0.55, roughness: 0.06, transparent: true, opacity: 0.82 })
+  );
+  poolMesh.name = 'deckPool';
+  poolMesh.position.set(pool.x + pool.w / 2, 0.02, 0.15);
+  deckGroup.add(poolMesh);
+  const poolRim = new THREE.Mesh(new THREE.BoxGeometry(pool.w + 0.16, 0.05, 1.86), matWhiteGloss);
+  poolRim.position.set(pool.x + pool.w / 2, 0.01, 0.15);
+  deckGroup.add(poolRim);
+
+  // Greenery planters
+  const leafMat = new THREE.MeshStandardMaterial({ color: 0x3ecf7a, roughness: 0.55, metalness: 0.05 });
+  function planter(x, y, z) {
+    const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.22, 0.28, 12), matWhiteGloss);
+    pot.position.set(x, y + 0.14, z);
+    const bush = new THREE.Mesh(new THREE.SphereGeometry(0.32, 10, 8), leafMat);
+    bush.position.set(x, y + 0.46, z);
+    bush.scale.set(1.1, 0.8, 1);
+    deckGroup.add(pot, bush);
+  }
+  planter(-12.6, -1.05, -0.9);
+  planter(12.7, 1.55, -0.9);
+  planter(-8.2, 0, -1.05);
   scene.add(deckGroup);
 
-  // 3 Glossy Drop-Through Platforms
   for (const p of WORLD_GEOM.platforms) {
     const pg = new THREE.Group();
-    const top = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, 2.0), matWhiteGloss);
+    const mat = p.soft
+      ? new THREE.MeshStandardMaterial({ color: 0xe9feff, metalness: 0.2, roughness: 0.12, transparent: true, opacity: 0.78 })
+      : matWhiteGloss;
+    const top = new THREE.Mesh(new THREE.BoxGeometry(p.w, p.h, 2.0), mat);
     top.position.set(p.x + p.w / 2, p.y - p.h / 2, 0);
-    const rim = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.06, 0.08, 2.04), matAquaGlow);
-    rim.position.set(p.x + p.w / 2, p.y - 0.10, 0);
+    top.receiveShadow = true;
+    const rim = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.06, 0.07, 2.04), matAquaGlow);
+    rim.position.set(p.x + p.w / 2, p.y - 0.08, 0);
     pg.add(top, rim);
     scene.add(pg);
   }
+
+  const moverMesh = new THREE.Group();
+  const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.15, 0.18, 24), matWhiteGloss);
+  pad.scale.z = 0.72;
+  const padGlow = new THREE.Mesh(new THREE.TorusGeometry(1.05, 0.045, 8, 28), matAquaGlow);
+  padGlow.rotation.x = Math.PI / 2;
+  padGlow.position.y = -0.08;
+  moverMesh.add(pad, padGlow);
+  scene.add(moverMesh);
+
+  // Grand glass atrium: white ribs, fresnel-only glass, soft shafts well behind the play plane
+  const atrium = new THREE.Group();
+  const ribMat = new THREE.MeshStandardMaterial({ color: 0xf8feff, metalness: 0.22, roughness: 0.18 });
+  const glassShell = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {},
+    vertexShader: [
+      'varying vec3 vN;',
+      'varying vec3 vV;',
+      'void main() {',
+      '  vec4 mv = modelViewMatrix * vec4(position, 1.0);',
+      '  vN = normalize(normalMatrix * normal);',
+      '  vV = normalize(-mv.xyz);',
+      '  gl_Position = projectionMatrix * mv;',
+      '}',
+    ].join('\n'),
+    fragmentShader: [
+      'varying vec3 vN;',
+      'varying vec3 vV;',
+      'void main() {',
+      '  float f = pow(1.0 - abs(dot(normalize(vN), normalize(vV))), 2.6);',
+      '  float a = 0.012 + f * 0.22;',
+      '  vec3 col = mix(vec3(0.72, 0.94, 0.98), vec3(0.55, 0.92, 1.0), f);',
+      '  gl_FragColor = vec4(col, a);',
+      '}',
+    ].join('\n'),
+  });
+  const archGeo = new THREE.TorusGeometry(16.4, 0.15, 6, 48, Math.PI);
+  const arches = new THREE.InstancedMesh(archGeo, ribMat, 3);
+  const dummy = new THREE.Object3D();
+  for (let i = 0; i < 3; i++) {
+    dummy.position.set(0, -1.6, -7.2 - i * 3.4);
+    dummy.rotation.set(0, 0, 0);
+    dummy.scale.set(1, 0.62, 1);
+    dummy.updateMatrix();
+    arches.setMatrixAt(i, dummy.matrix);
+  }
+  arches.instanceMatrix.needsUpdate = true;
+  atrium.add(arches);
+  const glass = new THREE.Mesh(new THREE.CircleGeometry(16.0, 36, 0, Math.PI), glassShell);
+  glass.position.set(0, -1.6, -7.6);
+  glass.scale.y = 0.62;
+  glass.renderOrder = 1;
+  atrium.add(glass);
+
+  const longGeo = new THREE.CylinderGeometry(0.065, 0.065, 8.4, 5);
+  const longs = new THREE.InstancedMesh(longGeo, ribMat, 6);
+  const angs = [0.25, 0.7, 1.15, Math.PI - 1.15, Math.PI - 0.7, Math.PI - 0.25];
+  for (let i = 0; i < angs.length; i++) {
+    const a = angs[i];
+    dummy.position.set(Math.cos(a) * 16.1, -1.6 + Math.sin(a) * 16.1 * 0.62, -10.6);
+    dummy.rotation.set(Math.PI / 2, 0, 0);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    longs.setMatrixAt(i, dummy.matrix);
+  }
+  longs.instanceMatrix.needsUpdate = true;
+  atrium.add(longs);
+
+  const rayTex = makeCanvasTex(128, 256, (g, w, h) => {
+    const img = g.createImageData(w, h);
+    for (let y = 0; y < h; y++) {
+      const v = y / (h - 1);
+      const along = Math.sin(Math.PI * v);
+      const fade = Math.pow(along, 1.35) * (0.35 + 0.65 * (1 - v));
+      for (let x = 0; x < w; x++) {
+        const u = x / (w - 1);
+        const edge = Math.sin(Math.PI * u);
+        const a = Math.pow(edge, 1.8) * fade;
+        const i = (y * w + x) * 4;
+        img.data[i] = 255;
+        img.data[i + 1] = 248;
+        img.data[i + 2] = 220;
+        img.data[i + 3] = Math.round(a * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+  });
+  const rayMat = new THREE.MeshBasicMaterial({
+    map: rayTex, transparent: true, opacity: 0.16, blending: THREE.AdditiveBlending,
+    depthWrite: false, side: THREE.DoubleSide, fog: false,
+  });
+  const rayGeo = new THREE.PlaneGeometry(1.15, 9.5);
+  const rays = new THREE.InstancedMesh(rayGeo, rayMat, 3);
+  for (let i = 0; i < 3; i++) {
+    dummy.position.set(-3.2 + i * 3.4, 6.2, -9.4);
+    dummy.rotation.set(0, 0, -0.28);
+    dummy.scale.set(1, 1, 1);
+    dummy.updateMatrix();
+    rays.setMatrixAt(i, dummy.matrix);
+  }
+  rays.instanceMatrix.needsUpdate = true;
+  rays.renderOrder = 0;
+  atrium.add(rays);
+
+  const ribShadowMat = new THREE.MeshBasicMaterial({ color: 0x2a6274, transparent: true, opacity: 0.10, depthWrite: false });
+  for (let i = 0; i < 5; i++) {
+    const stripe = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 1.8), ribShadowMat);
+    stripe.rotation.x = -Math.PI / 2;
+    stripe.position.set(-8 + i * 3.8, 0.02, 0.1);
+    atrium.add(stripe);
+  }
+  scene.add(atrium);
 
   // 9. BACKGROUND GANTRY LAYER (z = -3.6, pilots only) + LADDERS + GLASS REFILL TANK + SOCKET RING
   const gn = WORLD_GEOM.gantry;
@@ -419,12 +626,12 @@ export function createAeroWorld(scene) {
     const wg = new THREE.Group();
     const body = new THREE.Mesh(
       new THREE.DodecahedronGeometry(0.45, 0),
-      new THREE.MeshToonMaterial({ color: colorHex || 0xb8c8d4 })
+      new THREE.MeshStandardMaterial({ color: colorHex || 0xf4fbff, roughness: 0.28, metalness: 0.25, emissive: 0x8fd8e6, emissiveIntensity: 0.18 })
     );
     body.scale.set(1.4, 0.65, 1.1);
     const scorch = new THREE.Mesh(
-      new THREE.BoxGeometry(0.55, 0.28, 0.42),
-      new THREE.MeshStandardMaterial({ color: 0x242a34, roughness: 0.8 })
+      new THREE.BoxGeometry(0.42, 0.16, 0.32),
+      new THREE.MeshStandardMaterial({ color: 0x7ad7e6, roughness: 0.28, metalness: 0.35, emissive: 0x1a6f80, emissiveIntensity: 0.35 })
     );
     scorch.position.set(0.22, 0.14, 0.1);
     scorch.rotation.set(0.3, 0.5, -0.2);
@@ -439,6 +646,14 @@ export function createAeroWorld(scene) {
   }
 
   function update(time, bayState) {
+    const m = WORLD_GEOM.mover;
+    const prevX = m.x, prevY = m.y;
+    m.phase = time * m.speed;
+    m.x = m.cx + Math.cos(m.phase) * m.rx;
+    m.y = m.cy + Math.sin(m.phase) * m.ry;
+    m.dx = m.x - prevX;
+    m.dy = m.y - prevY;
+    moverMesh.position.set(m.x, m.y - 0.08, 0);
     // Animate drifting clouds
     for (const c of clouds) {
       c.mesh.position.x += c.speed * 0.016;

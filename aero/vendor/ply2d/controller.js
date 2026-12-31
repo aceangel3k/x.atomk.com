@@ -1,6 +1,6 @@
-import { clamp, dampedSpring, packRgba, parseColor, rotZXY, wrapAngle } from "./math.js";
-import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js";
-import { createStage } from "./stage.js";
+import { clamp, dampedSpring, packRgba, parseColor, rotZXY, wrapAngle } from "./math.js?v=15";
+import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js?v=15";
+import { createStage } from "./stage.js?v=15";
 const DEFAULT_SPIN = 0.5;
 const DEFAULT_LIGHT = [-0.52, -0.40, 0.75];
 export function resolveAutoSpin(autoSpin) {

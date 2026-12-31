@@ -1,6 +1,6 @@
-import { rotZXY } from "./math.js";
-import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js";
-import { createStage } from "./stage.js";
+import { rotZXY } from "./math.js?v=15";
+import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js?v=15";
+import { createStage } from "./stage.js?v=15";
 /**
  * Pack the non-transparent pixels of `stage` into tight contiguous horizontal spans
  * with relative depths so cached sprites still depth-interleave with other actors.

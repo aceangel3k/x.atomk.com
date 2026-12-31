@@ -1,4 +1,4 @@
-import { clamp, packRgba, wrapAngle } from "./math.js";
+import { clamp, packRgba, wrapAngle } from "./math.js?v=15";
 /**
  * Decode a crisp 1px-outlined opaque VFX strip (horizontal frames of size `fw x fh`).
  */

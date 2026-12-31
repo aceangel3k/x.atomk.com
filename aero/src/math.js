@@ -1,4 +1,4 @@
-import { createVolume, BAYER4, clamp, packRgba } from '../vendor/ply2d/index.js';
+import { createVolume, BAYER4, clamp, packRgba } from '../vendor/ply2d/index.js?v=15';
 
 export { BAYER4, clamp, packRgba };
 export const lerp = (a, b, t) => a + (b - a) * t;

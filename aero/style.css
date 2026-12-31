@@ -1,27 +1,27 @@
 @font-face {
   font-family: "Newsreader";
-  src: url("../fonts/Newsreader-Variable.ttf") format("truetype");
+  src: url("../fonts/Newsreader-Variable.ttf?v=15") format("truetype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "Newsreader";
-  src: url("../fonts/Newsreader-Italic-Variable.ttf") format("truetype");
+  src: url("../fonts/Newsreader-Italic-Variable.ttf?v=15") format("truetype");
   font-weight: 100 900;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
   font-family: "Familjen Grotesk";
-  src: url("../fonts/FamiljenGrotesk-VariableFont_wght.ttf") format("truetype");
+  src: url("../fonts/FamiljenGrotesk-VariableFont_wght.ttf?v=15") format("truetype");
   font-weight: 100 900;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "IBM Plex Mono";
-  src: url("../fonts/IBMPlexMono-Regular.ttf") format("truetype");
+  src: url("../fonts/IBMPlexMono-Regular.ttf?v=15") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
@@ -219,3 +219,18 @@ kbd {
   .touch-pad { display: flex; }
   .blurb { font-size: 12.5px; }
 }
+
+.tbtn[data-weapon]::after {
+  content: '';
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  margin-left: 4px;
+  border-radius: 2px;
+  vertical-align: middle;
+  background: #7df6ff;
+  box-shadow: 0 0 0 1px #123;
+}
+.tbtn[data-weapon="rocket"]::after { background: #ff8a4a; }
+.tbtn[data-weapon="emp"]::after { background: #7dffb0; border-radius: 50%; }
+.tbtn[data-weapon="shield"]::after { background: #d8ffff; border-radius: 50%; }

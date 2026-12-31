@@ -1,10 +1,10 @@
-import { PALETTES, buildMechParts, poseMech } from './mechModel.js';
-import { createMechRenderer } from './mechRender.js';
-import { createPilotSprites } from './pilotSprite.js';
-import { STAGE_GEOM, createStageArt } from './stageArt.js';
-import { updateBotAI } from './botAI.js';
-import { clamp, lerp } from './math.js';
-import { sfx } from './sfx.js';
+import { PALETTES, buildMechParts, poseMech } from './mechModel.js?v=15';
+import { createMechRenderer } from './mechRender.js?v=15';
+import { createPilotSprites } from './pilotSprite.js?v=15';
+import { STAGE_GEOM, createStageArt } from './stageArt.js?v=15';
+import { updateBotAI } from './botAI.js?v=15';
+import { clamp, lerp } from './math.js?v=15';
+import { sfx } from './sfx.js?v=15';
 
 const W = STAGE_GEOM.W; // 480
 const H = STAGE_GEOM.H; // 270

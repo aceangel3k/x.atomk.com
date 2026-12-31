@@ -46,4 +46,9 @@ export const sfx = {
   cutIn() { tone(440, 880, 0.26, 'triangle', 0.12); },
   dropIn() { tone(140, 38, 0.30, 'sawtooth', 0.15); },
   jump() { tone(260, 460, 0.08, 'sine', 0.05); },
+  pickup() { tone(520, 980, 0.12, 'triangle', 0.08); },
+  rail() { tone(980, 420, 0.07, 'square', 0.06); },
+  rocket() { tone(180, 90, 0.16, 'sawtooth', 0.08); },
+  boom() { tone(120, 36, 0.28, 'sawtooth', 0.14); },
+  emp() { tone(740, 180, 0.22, 'square', 0.08); },
 };

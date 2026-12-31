@@ -31,9 +31,9 @@ export function updateBotAI(bot, opponent, bay, worldGeom, dt, time) {
   ai.decisionTimer = Math.max(0, ai.decisionTimer - dt);
   ai.reactTimer = Math.max(0, ai.reactTimer - dt);
 
-  const deck = worldGeom.mainDeck;
-  const minX = deck.x + 0.65;
-  const maxX = deck.x + deck.w - 0.65;
+  const stage = worldGeom.stage || worldGeom.mainDeck;
+  const minX = (stage.left ?? stage.x) + 0.65;
+  const maxX = (stage.right ?? (stage.x + stage.w)) - 0.65;
   const ladders = worldGeom.ladders;
 
   const moveToward = (tx, tol = 0.28) => {
@@ -43,12 +43,17 @@ export function updateBotAI(bot, opponent, bay, worldGeom, dt, time) {
 
   if (bot.mode === 'mech') {
     // 1. Off-stage recovery ONLY
-    if (bot.x < minX || bot.x > maxX || bot.y < -0.3) {
-      moveToward(0, 0.6);
-      if ((bot.y < 0.7 || bot.vy < -2.4) && ai.jumpCd <= 0 && bot.jumpsLeft > 0) {
+    if (bot.x < minX || bot.x > maxX || bot.y < -1.45) {
+      const recoverX = bot.x < -8.8 ? -11.0 : bot.x > 11.2 ? 12.2 : 0;
+      moveToward(recoverX, 0.6);
+      const wantJump = bot.jumpsLeft > 0 && (
+        (bot.jumpsLeft >= 2 && bot.vy <= 1.5) ||
+        (bot.jumpsLeft === 1 && bot.vy < 0.4 && bot.y < 0.2)
+      );
+      if (wantJump) {
         input.jump = true;
         input.jumpPressed = true;
-        ai.jumpCd = 0.38;
+        ai.jumpCd = 0.32;
       }
       return input;
     }

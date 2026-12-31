@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js?v=15';
 
 // Quality tiers, sky PMREM, reduced-res volumetric clouds, SSAO and SSR composite.
 export function createLook(renderer, scene, camera) {
@@ -6,7 +6,7 @@ export function createLook(renderer, scene, camera) {
   const quality = {
     tier: phone ? 'phone' : 'high',
     shadowSize: phone ? 1024 : 2048,
-    cloudSteps: phone ? 7 : 16,
+    cloudSteps: phone ? 6 : 10,
     cloudScale: phone ? 0.25 : 0.5,
     ao: !phone,
     ssr: !phone,
@@ -132,12 +132,13 @@ export function createLook(renderer, scene, camera) {
 
 
   // --- Planar reflections for the glossy deck and the water basin ---
-  const reflScale = phone ? 0.35 : 0.5;
+  const reflScale = phone ? 0.28 : 0.34;
   const deckRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true });
   const waterRT = new THREE.WebGLRenderTarget(4, 4, { depthBuffer: true });
   deckRT.texture.colorSpace = THREE.NoColorSpace;
   waterRT.texture.colorSpace = THREE.NoColorSpace;
   const reflCam = new THREE.PerspectiveCamera();
+  let reflFrame = 0;
   const deckTexMat = new THREE.Matrix4();
   const waterTexMat = new THREE.Matrix4();
   const clipPlane = new THREE.Plane();
@@ -397,8 +398,11 @@ export function createLook(renderer, scene, camera) {
     renderer.render(quadScene, quadCam);
 
     camera.updateMatrixWorld();
-    renderPlanar(0.0, deckRT, deckTexMat);
-    renderPlanar(-7.0, waterRT, waterTexMat);
+    reflFrame++;
+    if (reflFrame % (phone ? 4 : 3) === 1) {
+      renderPlanar(0.0, deckRT, deckTexMat);
+      renderPlanar(-7.0, waterRT, waterTexMat);
+    }
     compMat.uniforms.uCamWorld.value.copy(camera.matrixWorld);
 
     renderer.setRenderTarget(sceneRT);

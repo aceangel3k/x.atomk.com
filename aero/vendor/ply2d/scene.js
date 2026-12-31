@@ -1,7 +1,7 @@
-import { blitCachedSprite } from "./cache.js";
-import { clamp, dampedSpring, packRgba, rotZXY } from "./math.js";
-import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js";
-import { createStage } from "./stage.js";
+import { blitCachedSprite } from "./cache.js?v=15";
+import { clamp, dampedSpring, packRgba, rotZXY } from "./math.js?v=15";
+import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js?v=15";
+import { createStage } from "./stage.js?v=15";
 export function createCamera({ x = 0, y = 0, squash = 0.68, lift = 1.0, followFreq = 3.2, followZeta = 0.92, bounds = null, } = {}) {
     const elev = Math.asin(clamp(squash, 0.2, 1.0));
     const sinE = Math.sin(elev);

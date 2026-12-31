@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js?v=15';
 
 // Sculpted Realistic-Anime Mecha — Xenogears + Armored Core + Muv-Luv TSF likeness
 // Sleek, lean, predatory humanoid gear:

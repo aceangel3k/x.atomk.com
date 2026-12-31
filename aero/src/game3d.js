@@ -1,10 +1,11 @@
-import * as THREE from '../vendor/three.module.js';
-import { createMech3D } from './mech3d.js?v=9';
-import { WORLD_GEOM, createAeroWorld } from './city3d.js?v=9';
-  import { createLook } from './look.js?v=9';
-import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=9';
-import { updateBotAI } from './botAI.js?v=9';
-import { sfx } from './sfx.js?v=9';
+import * as THREE from '../vendor/three.module.js?v=15';
+import { createMech3D } from './mech3d.js?v=15';
+import { WORLD_GEOM, createAeroWorld, supportAt } from './city3d.js?v=15';
+  import { createLook } from './look.js?v=15';
+import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=15';
+import { updateBotAI } from './botAI.js?v=15';
+import { sfx } from './sfx.js?v=15';
+import { createWeapons } from './weapons.js?v=15';
 
 const FIXED_DT = 1 / 60;
 const GRAV_MECH = -30.0;
@@ -54,6 +55,12 @@ function makeFighter(id, x, facing, isBot) {
     ejecting: false,
     dropLock: 0,
     podLandingPending: false,
+    weapon: null,
+    ammo: 0,
+    weaponCd: 0,
+    o2Flash: 0,
+    stun: 0,
+    pilotWeaponGuard: 0,
     ai: null,
   };
 }
@@ -83,12 +90,12 @@ export function createGame3D(canvas3d, hudCanvas) {
   const keyLight = new THREE.DirectionalLight(0xfffaf0, 1.45);
   keyLight.position.set(12, 18, 14);
   keyLight.castShadow = true;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.shadow.mapSize.set(1024, 1024);
   keyLight.shadow.camera.near = 1;
   keyLight.shadow.camera.far = 70;
-  keyLight.shadow.camera.left = -18;
-  keyLight.shadow.camera.right = 18;
-  keyLight.shadow.camera.top = 16;
+  keyLight.shadow.camera.left = -16;
+  keyLight.shadow.camera.right = 16;
+  keyLight.shadow.camera.top = 14;
   keyLight.shadow.camera.bottom = -10;
   keyLight.shadow.bias = -0.0006;
   keyLight.shadow.normalBias = 0.03;
@@ -142,6 +149,9 @@ export function createGame3D(canvas3d, hudCanvas) {
   }
   const pilotNodeP1 = makePilotNode('p1');
   const pilotNodeP2 = makePilotNode('p2');
+  const weapons = createWeapons({
+    scene, WORLD_GEOM, spawnParticles, spawnMangaSfx, spawnShockwave, sfx, scuffPilot, calcKnockback,
+  });
 
   const wreckMechs = {};
   // ===== v5: ejection seat rigs + KO wrecks with blown hatch =====
@@ -241,8 +251,8 @@ export function createGame3D(canvas3d, hudCanvas) {
   let closeUpMode = false;
 
   let fighters = [
-    makeFighter('p1', -3.6, 1, false),
-    makeFighter('p2',  3.6, -1, true),
+    makeFighter('p1', -5.2, 1, false),
+    makeFighter('p2',  5.2, -1, true),
   ];
 
   let bay = {
@@ -291,8 +301,8 @@ export function createGame3D(canvas3d, hudCanvas) {
     winner = null;
     closeUpMode = false;
     fighters = [
-      makeFighter('p1', -3.6, 1, false),
-      makeFighter('p2',  3.6, -1, true),
+      makeFighter('p1', -5.2, 1, false),
+      makeFighter('p2',  5.2, -1, true),
     ];
     bay = { state: 'ready', cooldown: 0, refillProgress: 1, holderId: null, holdProgress: 0 };
     cutIn = null;
@@ -303,6 +313,7 @@ export function createGame3D(canvas3d, hudCanvas) {
     clearFx();
     world.clearWrecks();
     stats = { kos: 0, splats: 0, bayClaims: 0 };
+    if (weapons) weapons.reset();
   }
 
   function spawnParticles(x, y, z, colorHex, count = 12, speed = 7.5) {
@@ -385,8 +396,69 @@ export function createGame3D(canvas3d, hudCanvas) {
       !target.ejecting && !target.inPod;
   }
 
+  // Melee reaches down to a pilot's feet. Shared by P1 and P2.
+  const pilotMelee = {
+    jab1:     { start: 0.26, end: 0.66, reach: 3.30, below: 1.35, above: 2.20 },
+    jab2:     { start: 0.30, end: 0.70, reach: 3.45, below: 1.35, above: 2.20 },
+    jab3:     { start: 0.34, end: 0.72, reach: 3.65, below: 1.35, above: 2.30 },
+    smash:    { start: 0.40, end: 0.76, reach: 3.95, below: 1.35, above: 2.50 },
+    uppercut: { start: 0.12, end: 0.74, reach: 3.05, below: 1.20, above: 3.60 },
+    airPunch: { start: 0.15, end: 0.90, reach: 3.30, below: 2.80, above: 1.50 },
+    airKick:  { start: 0.15, end: 0.90, reach: 3.50, below: 2.80, above: 1.50 },
+  };
+
+  function tryMeleePilot(attacker, target, prog) {
+    const box = pilotMelee[attacker.attackType];
+    if (!box || prog <= box.start || prog >= box.end || !canHitPilot(attacker, target)) return false;
+    const forward = (target.x - attacker.x) * attacker.facing;
+    if (forward < -0.1 || forward > box.reach) return false;
+    const baseY = attacker.attackType === 'uppercut' && attacker.attackStartY !== undefined
+      ? Math.min(attacker.y, attacker.attackStartY) : attacker.y;
+    const dy = target.y - baseY;
+    if (dy < -box.below || dy > box.above) return false;
+    scuffPilot(attacker, target);
+    return true;
+  }
+
+  // One contact rule for P1 and P2, independent of who controls either fighter.
+  const MECH_CONTACT = { halfWidth: 1.05, height: 1.10 };
+  function applyPassiveMechContact(mech, pilot, prevMech, prevPilot) {
+    if (mech.mode !== 'mech' || !canHitPilot(mech, pilot)) return false;
+    let touched = false;
+    const continuous = prevMech.mode === mech.mode && prevPilot.mode === pilot.mode &&
+      prevPilot.layer === pilot.layer && prevMech.layer === mech.layer &&
+      Math.abs(mech.x - prevMech.x) < 3 && Math.abs(pilot.x - prevPilot.x) < 3;
+    const points = [1];
+    if (continuous) {
+      const d0 = prevPilot.x - prevMech.x;
+      const d1 = pilot.x - mech.x;
+      points.push(0);
+      if (Math.abs(d1 - d0) > 1e-8) points.push(clamp(-d0 / (d1 - d0), 0, 1));
+    }
+    for (const u of points) {
+      const mx = continuous ? lerp(prevMech.x, mech.x, u) : mech.x;
+      const my = continuous ? lerp(prevMech.y, mech.y, u) : mech.y;
+      const px = continuous ? lerp(prevPilot.x, pilot.x, u) : pilot.x;
+      const py = continuous ? lerp(prevPilot.y, pilot.y, u) : pilot.y;
+      if (Math.abs(px - mx) < MECH_CONTACT.halfWidth && Math.abs(py - my) < MECH_CONTACT.height) {
+        touched = true;
+        break;
+      }
+    }
+    if (!touched && continuous) {
+      const dx = Math.abs(pilot.x - mech.x);
+      touched = dx < MECH_CONTACT.halfWidth && prevMech.y >= mech.y &&
+        prevMech.y > pilot.y && mech.y <= pilot.y + MECH_CONTACT.height &&
+        prevMech.y - pilot.y < 4.0 && mech.y >= pilot.y - MECH_CONTACT.height;
+    }
+    if (!touched || !scuffPilot(mech, pilot)) return false;
+    spawnShockwave(pilot.x, pilot.y, pilot.z);
+    return true;
+  }
+
   function scuffPilot(attacker, target) {
     if (target.mode !== 'pilot' || !canHitPilot(attacker, target)) return false;
+    if (weapons && weapons.onScuff(target)) return false;
     target.scuffs += 1;
     target.onLadder = false;
     target.hitstun = 0.3;
@@ -453,7 +525,7 @@ export function createGame3D(canvas3d, hudCanvas) {
     const sy = clamp(koY, 0.2, 6.2);
     f.x = sx;
     f.y = sy + 1.6;
-    ejections.push({ id: f.id, t: 0, sx, sy, tx: f.id === 'p1' ? -1.0 : 1.0, smokeT: 0, hatchShot: false, separated: false,
+    ejections.push({ id: f.id, t: 0, sx, sy, tx: f.id === 'p1' ? -2.2 : 2.2, smokeT: 0, hatchShot: false, separated: false,
       facing: f.facing, koX, koY });
     f.z = 0;
     f.vx = 0;
@@ -622,6 +694,12 @@ export function createGame3D(canvas3d, hudCanvas) {
 
     // ===================== MECH PHASE =====================
     if (f.mode === 'mech') {
+      if (f.stun > 0) {
+        inp = { left: false, right: false, up: false, down: false, jump: false, jumpPressed: false, attack: false, attackPressed: false, special: false, specialPressed: false, shield: false, interact: false };
+        f.vx *= Math.pow(0.02, dt);
+        f.attackTimer = 0;
+        f.attackType = null;
+      }
       f.z = lerp(f.z, 0, clamp(dt * 10, 0, 1));
       f.shielding = inp.shield && f.grounded && f.attackTimer <= 0 && f.hitstun <= 0 && f.shieldHp > 8;
       if (f.shielding) f.shieldHp = Math.max(0, f.shieldHp - 22 * dt);
@@ -659,6 +737,7 @@ export function createGame3D(canvas3d, hudCanvas) {
 
         if (f.attackTimer <= 0) {
           if (inp.attackPressed) {
+            f.attackStartY = f.y;
             const holdingForward = (f.facing > 0 && inp.right) || (f.facing < 0 && inp.left);
             if (!f.grounded) {
               // AIR ATTACKS: Forward + J = Flying Side Kick, Neutral J = Diving Flying Punch!
@@ -729,6 +808,9 @@ export function createGame3D(canvas3d, hudCanvas) {
                 vx: f.facing * 14.5,
                 vy: oy > 2.8 ? 1.2 : -0.4,
                 life: 1.15,
+                pilotTarget: opp.mode === 'pilot' && opp.layer === 'front' &&
+                  !opp.ejecting && !opp.inPod && opp.splatTimer <= 0 &&
+                  (opp.x - f.x) * f.facing > 0 && Math.abs(opp.y - f.y) < 4.5,
               });
             }
           }
@@ -740,6 +822,9 @@ export function createGame3D(canvas3d, hudCanvas) {
       if (f.attackTimer > 0) {
         f.attackTimer -= dt;
         const prog = 1 - f.attackTimer / f.attackDur;
+        if (!f.attackHitDone && opp.mode === 'pilot') {
+          f.attackHitDone = tryMeleePilot(f, opp, prog);
+        }
         if (!f.attackHitDone) {
           if (f.attackType === 'jab1' && prog > 0.26 && prog < 0.66) {
             if (opp.mode === 'mech' && opp.layer === 'front') {
@@ -810,33 +895,36 @@ export function createGame3D(canvas3d, hudCanvas) {
       }
 
       const prevY = f.y;
+      f.wasGrounded = f.grounded;
       f.vy = Math.max(-22, f.vy + GRAV_MECH * dt);
       f.x += f.vx * dt;
       f.y += f.vy * dt;
       f.grounded = false;
 
-      const d = WORLD_GEOM.mainDeck;
-      if (f.vy <= 0 && f.x >= d.x - 0.35 && f.x <= d.x + d.w + 0.35 && prevY >= -0.25 && f.y <= 0) {
-        f.y = 0;
+      const sup = supportAt(f.x, Math.max(prevY, f.y), f.dropLock);
+      const stick = f.wasGrounded && sup && Math.abs(prevY - sup.y) < 0.55 && f.vy <= 1.2;
+      if (sup && ((f.vy <= 0 && prevY >= sup.y - 0.32 && f.y <= sup.y + 0.06) || stick)) {
+        if (sup.mover && f.wasGrounded) {
+          f.x += WORLD_GEOM.mover.dx || 0;
+          f.y += WORLD_GEOM.mover.dy || 0;
+        }
+        f.y = sup.mover ? WORLD_GEOM.mover.y : sup.y;
         f.vy = 0;
         f.grounded = true;
         f.jumpsLeft = 2;
-      }
-      if (!f.grounded && f.vy <= 0 && f.dropLock <= 0) {
-        for (const p of WORLD_GEOM.platforms) {
-          if (f.x >= p.x - 0.25 && f.x <= p.x + p.w + 0.25 && prevY >= p.y - 0.25 && f.y <= p.y) {
-            f.y = p.y;
-            f.vy = 0;
-            f.grounded = true;
-            f.jumpsLeft = 2;
-            break;
-          }
-        }
-      }
+        f.onMover = !!sup.mover;
+      } else f.onMover = false;
 
       const bz = WORLD_GEOM.blastZones;
       if (f.x < bz.left || f.x > bz.right || f.y > bz.top || f.y < bz.bottom) {
-        ejectMech(f);
+        if (f.pilotWeaponGuard > 0) {
+          f.x = clamp(f.x, bz.left + 0.6, bz.right - 0.6);
+          f.y = clamp(f.y, bz.bottom + 0.8, bz.top - 0.6);
+          f.vx *= -0.2;
+          f.vy = Math.min(f.vy, 2);
+        } else {
+          ejectMech(f);
+        }
       }
       return;
     }
@@ -955,6 +1043,8 @@ export function createGame3D(canvas3d, hudCanvas) {
         }
       }
       if (f.attackTimer <= 0) f.attackType = null;
+    } else if (weapons && weapons.handlePilotInput(f, inp, fighters)) {
+      // Armed pilots fire or drop the held weapon instead of poking.
     } else if (inp.attackPressed) {
       f.attackType = 'poke';
       f.attackDur = 0.22;
@@ -963,6 +1053,7 @@ export function createGame3D(canvas3d, hudCanvas) {
     }
 
     const prevY = f.y;
+    f.wasGrounded = f.grounded;
     f.vy = Math.max(-16, f.vy + GRAV_PILOT * dt);
     f.x += f.vx * dt;
     f.y += f.vy * dt;
@@ -979,21 +1070,15 @@ export function createGame3D(canvas3d, hudCanvas) {
       }
     } else {
       f.z = 0;
-      const d = WORLD_GEOM.mainDeck;
-      if (f.vy <= 0 && f.x >= d.x - 0.15 && f.x <= d.x + d.w + 0.15 && prevY >= -0.2 && f.y <= 0) {
-        f.y = 0;
+      const sup = supportAt(f.x, Math.max(prevY, f.y), 0);
+      const stick = f.wasGrounded && sup && Math.abs(prevY - sup.y) < 0.5 && f.vy <= 1.2;
+      if (sup && ((f.vy <= 0 && prevY >= sup.y - 0.28 && f.y <= sup.y + 0.06) || stick)) {
+        if (sup.mover && f.wasGrounded) {
+          f.x += WORLD_GEOM.mover.dx || 0;
+        }
+        f.y = sup.mover ? WORLD_GEOM.mover.y : sup.y;
         f.vy = 0;
         f.grounded = true;
-      }
-      if (!f.grounded && f.vy <= 0) {
-        for (const p of WORLD_GEOM.platforms) {
-          if (f.x >= p.x && f.x <= p.x + p.w && prevY >= p.y - 0.2 && f.y <= p.y) {
-            f.y = p.y;
-            f.vy = 0;
-            f.grounded = true;
-            break;
-          }
-        }
       }
       const bz = WORLD_GEOM.blastZones;
       if (f.x < bz.left || f.x > bz.right || f.y < bz.bottom) splatPilot(f);
@@ -1150,10 +1235,25 @@ export function createGame3D(canvas3d, hudCanvas) {
 
     const p1Inp = readP1Input();
     const p2Inp = updateBotAI(fighters[1], fighters[0], bay, WORLD_GEOM, simDt, time);
-    const beforeY = fighters.map(f => f.y);
+    if (weapons) {
+      const idea = weapons.botThink(fighters[1], fighters[0], simDt);
+      if (idea) {
+        if (idea.seek) {
+          p2Inp.left = !!idea.left;
+          p2Inp.right = !!idea.right;
+          p2Inp.up = false;
+        }
+        if (idea.attackPressed) {
+          p2Inp.attack = true;
+          p2Inp.attackPressed = true;
+        }
+      }
+    }
+    const beforeContact = fighters.map(f => ({ x: f.x, y: f.y, mode: f.mode, layer: f.layer }));
     updateFighter(fighters[0], fighters[1], p1Inp, simDt);
     updateFighter(fighters[1], fighters[0], p2Inp, simDt);
     updateEjections(simDt);
+    if (weapons) weapons.update(simDt, fighters, bay);
 
     // Give the landing grace period on the first physical landing after leaving the pod.
     for (const f of fighters) {
@@ -1165,34 +1265,47 @@ export function createGame3D(canvas3d, hudCanvas) {
       }
     }
 
-    // Either mech can stomp an enemy pilot by landing or stepping onto it.
+    // Shared passive contact for both fighters: walking into, walking over, or landing.
     for (let i = 0; i < fighters.length; i++) {
-      const mech = fighters[i];
-      const pilot = fighters[1 - i];
-      if (mech.mode !== 'mech' || !canHitPilot(mech, pilot)) continue;
-      const dx = Math.abs(pilot.x - mech.x);
-      if (dx >= 0.95) continue;
-      const falling = beforeY[i] >= mech.y;
-      const contact = Math.abs(pilot.y - mech.y) < 0.85;
-      const crossed = falling && beforeY[i] > pilot.y &&
-        mech.y <= pilot.y + 0.85 && beforeY[i] - pilot.y < 4.0 &&
-        mech.y >= pilot.y - 0.85;
-      if (contact || crossed) {
-        if (scuffPilot(mech, pilot)) {
-          spawnShockwave(pilot.x, pilot.y, pilot.z);
-        }
-      }
+      applyPassiveMechContact(fighters[i], fighters[1 - i], beforeContact[i], beforeContact[1 - i]);
     }
 
     // Projectiles
     for (let i = projectiles.length - 1; i >= 0; i--) {
       const m = projectiles[i];
       m.life -= simDt;
+      const prevX = m.x, prevY = m.y;
+      const pilot = fighters.find(f => f.id !== m.ownerId);
+      if (m.pilotTarget && pilot && pilot.mode === 'pilot' && pilot.layer === 'front' &&
+          !pilot.ejecting && !pilot.inPod && pilot.splatTimer <= 0 && m.life > 0.35) {
+        const remaining = (pilot.x - m.x) * Math.sign(m.vx);
+        if (remaining > 0) {
+          const travel = Math.max(simDt, remaining / Math.abs(m.vx));
+          m.vy = clamp((pilot.y + 0.55 - m.y) / travel, -16, 12) + 1.8 * simDt;
+        }
+      } else if (m.pilotTarget) {
+        m.pilotTarget = false;
+      }
       m.x += m.vx * simDt;
       m.y += m.vy * simDt;
       m.vy -= 1.8 * simDt;
       m.mesh.position.set(m.x, m.y, 0);
       const target = fighters.find(f => f.id !== m.ownerId);
+      if (target && target.mode === 'pilot') {
+        const owner = fighters.find(f => f.id === m.ownerId);
+        // Swept check so a fast missile cannot skip over a small pilot between frames.
+        const dx = m.x - prevX;
+        const u = Math.abs(dx) > 1e-6 ? clamp((target.x - prevX) / dx, 0, 1) : 0;
+        const hx = prevX + dx * u;
+        const hy = prevY + (m.y - prevY) * u;
+        if (owner && canHitPilot(owner, target) && Math.abs(target.x - hx) < 0.68 &&
+            hy >= target.y - 0.25 && hy <= target.y + 1.65) {
+          scuffPilot(owner, target);
+          fxGroup.remove(m.mesh);
+          projectiles.splice(i, 1);
+          continue;
+        }
+      }
       if (target && target.mode === 'mech' && target.layer === 'front' && target.splatTimer <= 0) {
         if (Math.abs(target.x - m.x) < 1.2 && Math.abs((target.y + 1.8) - m.y) < 1.8) {
           const owner = fighters.find(f => f.id === m.ownerId);
@@ -1258,7 +1371,7 @@ export function createGame3D(canvas3d, hudCanvas) {
       lz = 0;
     } else if (p1.mode === 'pilot' && !p1.inPod && p1.splatTimer <= 0) {
       // Zoom in close on the tiny pilot during scramble & gantry Hold-E!
-      tx = clamp(p1.x * 0.85, -6.5, 6.5);
+      tx = clamp(p1.x * 0.85, -11.5, 11.5);
       ty = clamp(p1.y + 1.4, 1.5, 6.0);
       tz = p1.layer === 'gantry' ? 6.4 : 9.4;
       lx = tx;
@@ -1266,11 +1379,11 @@ export function createGame3D(canvas3d, hudCanvas) {
       lz = p1.z;
     } else {
       // Smash-style dynamic camera framing both fighters smoothly!
-      const cx = clamp((p1.x + p2.x) * 0.5, -5.5, 5.5);
+      const cx = clamp((p1.x + p2.x) * 0.5, -10.5, 10.5);
       const cy = clamp((p1.y + p2.y) * 0.5 + 2.1, 2.2, 5.8);
       const sepX = Math.abs(p1.x - p2.x);
       const sepY = Math.abs(p1.y - p2.y);
-      const dist = clamp(12.8 + Math.max(sepX * 0.72, sepY * 1.1), 13.6, 22.0);
+      const dist = clamp(13.4 + Math.max(sepX * 0.78, sepY * 1.15), 14.2, 30.0);
       tx = cx * 0.82;
       ty = cy + 0.95;
       tz = dist;
@@ -1341,6 +1454,7 @@ export function createGame3D(canvas3d, hudCanvas) {
         else if (Math.abs(f.vx) > 0.5) fn = 'run' + (Math.floor(f.animTime * 12) % 6);
         else fn = 'idle' + (Math.floor(f.animTime * 5) % 4);
         const pDir = f.facing >= 0 ? 'R' : 'L';
+        pNode.frame = fn;
         setPilotFrame(pNode.tex, pDir, fn);
         pNode.pod.visible = false;
       }
@@ -1729,15 +1843,50 @@ export function createGame3D(canvas3d, hudCanvas) {
   }
 
   let fpsFrames = 0, fpsTime = 0, fpsValue = 0, slowFrames = 0;
+  function updateTouchLabels() {
+    const atk = document.querySelector('[data-key="attack"]');
+    const sp = document.querySelector('[data-key="special"]');
+    if (!atk || !sp) return;
+    const f = fighters[0];
+    const pilot = f && f.mode === 'pilot' && !f.inPod;
+    if (!pilot) {
+      atk.textContent = 'ATK';
+      sp.textContent = 'MSL';
+      return;
+    }
+    const armed = !!f.weapon && f.weapon !== 'shield';
+    atk.textContent = armed ? 'FIRE' : 'POKE';
+    sp.textContent = f.weapon ? 'DROP' : 'DROP';
+    if (f.weapon) {
+      atk.dataset.weapon = f.weapon;
+      sp.dataset.weapon = f.weapon;
+    } else {
+      delete atk.dataset.weapon;
+      delete sp.dataset.weapon;
+    }
+  }
+
   function render() {
+    updateTouchLabels();
     sync3DModels();
     syncBlobs();
     const cx = camera.position.x;
+    if (scene.fog) {
+      const extra = Math.max(0, camera.position.z - 16.4);
+      scene.fog.near = 38 + extra * 1.85;
+      scene.fog.far = 95 + extra * 2.4;
+    }
     keyLight.position.set(cx + 10, 20, 12);
     keyLight.target.position.set(cx, 1.2, -1);
     keyLight.target.updateMatrixWorld();
+    if (weapons) weapons.syncVisuals(fighters, { p1: pilotNodeP1, p2: pilotNodeP2 });
     look.render(time);
     drawHudOverlay();
+    if (weapons) {
+      const W = hudCanvas.width, H = hudCanvas.height;
+      const s = Math.max(1, W / 480);
+      weapons.drawHud(hud, W, H, s, fighters);
+    }
   }
 
   function getPublicState() {
@@ -1750,6 +1899,9 @@ export function createGame3D(canvas3d, hudCanvas) {
       ejecting: ejections.map(e => e.id + ':' + e.t.toFixed(2)),
       look: { tier: look.quality.tier, fps: +fpsValue.toFixed(1), shadow: look.quality.shadowSize, clouds: look.quality.cloudSteps, ao: look.quality.ao, ssr: look.quality.ssr },
       stats: { ...stats },
+      weapons: weapons ? weapons.debug() : null,
+      held: { p1: fighters[0].weapon, p1ammo: fighters[0].ammo, p2: fighters[1].weapon, p2ammo: fighters[1].ammo },
+      stun: { p1: +(fighters[0].stun || 0).toFixed(2), p2: +(fighters[1].stun || 0).toFixed(2) },
       p1: {
         mode: fighters[0].mode, layer: fighters[0].layer, stocks: fighters[0].stocks,
         percent: fighters[0].percent, scuffs: fighters[0].scuffs, o2: +fighters[0].o2.toFixed(2),
@@ -1822,6 +1974,11 @@ export function createGame3D(canvas3d, hudCanvas) {
       const opp = fighters.find(x => x.id !== id);
       if (f && opp && f.mode === 'pilot') { f.invuln = 0; scuffPilot(opp, f); }
     },
+    _spawnPickup(kind, weapon, x, y, layer) { weapons.spawnPickup(kind, weapon, x, y, layer || 'front'); },
+    _giveWeapon(id, weapon) { const f = fighters.find(x => x.id === id); if (f) weapons.giveWeapon(f, weapon); },
+    _fighters() { return fighters.map(f => ({ id: f.id, weapon: f.weapon, ammo: f.ammo, o2: f.o2, mode: f.mode, stun: f.stun, x: f.x, y: f.y, layer: f.layer, percent: f.percent, scuffs: f.scuffs, stocks: f.stocks })); },
+    _placeFighter(id, patch) { const f = fighters.find(x => x.id === id); if (f && patch) Object.assign(f, patch); return f ? { ...f, ai: undefined } : null; },
+    _sim(n = 1) { for (let i = 0; i < n; i++) step(FIXED_DT); },
     destroy() { cancelAnimationFrame(rafId); },
   };
 
