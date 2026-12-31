@@ -28,8 +28,8 @@ export function createPilotSheets() {
     return tex;
   };
   return {
-    p1: make('./assets/pilot-p1.png?v=8'),
-    p2: make('./assets/pilot-p2.png?v=8'),
+    p1: make('./assets/pilot-p1.png?v=9'),
+    p2: make('./assets/pilot-p2.png?v=9'),
   };
 }
 

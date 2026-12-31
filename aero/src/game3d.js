@@ -1,10 +1,10 @@
 import * as THREE from '../vendor/three.module.js';
-import { createMech3D } from './mech3d.js?v=8';
-import { WORLD_GEOM, createAeroWorld } from './city3d.js?v=8';
-  import { createLook } from './look.js?v=8';
-import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=8';
-import { updateBotAI } from './botAI.js?v=8';
-import { sfx } from './sfx.js?v=8';
+import { createMech3D } from './mech3d.js?v=9';
+import { WORLD_GEOM, createAeroWorld } from './city3d.js?v=9';
+  import { createLook } from './look.js?v=9';
+import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=9';
+import { updateBotAI } from './botAI.js?v=9';
+import { sfx } from './sfx.js?v=9';
 
 const FIXED_DT = 1 / 60;
 const GRAV_MECH = -30.0;
@@ -53,6 +53,7 @@ function makeFighter(id, x, facing, isBot) {
     splatTimer: 0,
     ejecting: false,
     dropLock: 0,
+    podLandingPending: false,
     ai: null,
   };
 }
@@ -376,9 +377,21 @@ export function createGame3D(canvas3d, hudCanvas) {
     spawnParticles(target.x, target.y + 1.8, 0.3, isHeavy ? 0xffcf38 : 0x6ef6ff, isHeavy ? 18 : 10, isHeavy ? 11 : 6.5);
   }
 
+  // Shared rules for both fighters.
+  function canHitPilot(attacker, target) {
+    return attacker.splatTimer <= 0 && !attacker.ejecting &&
+      target.mode === 'pilot' && target.layer === attacker.layer &&
+      target.splatTimer <= 0 && target.invuln <= 0 &&
+      !target.ejecting && !target.inPod;
+  }
+
   function scuffPilot(attacker, target) {
-    if (target.invuln > 0 || target.splatTimer > 0) return;
+    if (target.mode !== 'pilot' || !canHitPilot(attacker, target)) return false;
     target.scuffs += 1;
+    target.onLadder = false;
+    target.hitstun = 0.3;
+    target.attackType = null;
+    target.attackTimer = 0;
     target.holdFrames = 0;
     if (bay.holderId === target.id) {
       bay.holderId = null;
@@ -396,6 +409,7 @@ export function createGame3D(canvas3d, hudCanvas) {
     sfx.scuff();
 
     if (target.scuffs >= 2) splatPilot(target);
+    return true;
   }
 
   function splatPilot(f) {
@@ -628,7 +642,8 @@ export function createGame3D(canvas3d, hudCanvas) {
           else f.vx -= Math.sign(f.vx) * drag * dt;
         }
 
-        if (inp.down && f.grounded && f.y > 0.2) {
+        const wantsSweep = inp.down && inp.attackPressed && f.attackTimer <= 0;
+        if (inp.down && !wantsSweep && f.grounded && f.y > 0.2) {
           f.dropLock = 0.22;
           f.grounded = false;
           f.y -= 0.15;
@@ -783,11 +798,10 @@ export function createGame3D(canvas3d, hudCanvas) {
               }
             }
           } else if (f.attackType === 'sweep' && prog > 0.42 && prog < 0.80) {
-            if (opp.mode === 'pilot' && opp.layer === 'front') {
+            if (canHitPilot(f, opp)) {
               const hx = f.x + f.facing * 1.4;
               if (Math.abs(opp.x - hx) < 2.1 && Math.abs(opp.y - f.y) < 1.4) {
-                f.attackHitDone = true;
-                scuffPilot(f, opp);
+                f.attackHitDone = scuffPilot(f, opp);
               }
             }
           }
@@ -845,11 +859,18 @@ export function createGame3D(canvas3d, hudCanvas) {
       const hitDeck = f.y <= 0 && f.x >= d.x && f.x <= d.x + d.w;
       if (inp.jumpPressed || hitDeck || f.y <= 0.1) {
         f.inPod = false;
+        f.invuln = Math.max(f.invuln, 0.5);
+        f.podLandingPending = true;
         spawnParticles(f.x, f.y + 0.5, 0, 0xbdf8ff, 10, 5);
-        if (hitDeck) { f.y = 0; f.vy = 0; f.grounded = true; }
+        if (hitDeck) {
+          f.y = 0; f.vy = 0; f.grounded = true;
+          f.podLandingPending = false;
+        }
       }
       return;
     }
+
+    if (f.hitstun > 0) inp = {};
 
     // Ladder climbing between Front (z=0, y=0) & Background Gantry (z=-3.6, y=3.6)
     const nearLadder = WORLD_GEOM.ladders.find(
@@ -925,11 +946,11 @@ export function createGame3D(canvas3d, hudCanvas) {
     if (f.attackTimer > 0) {
       f.attackTimer -= dt;
       if (!f.attackHitDone && f.attackTimer < f.attackDur * 0.65) {
-        if (opp.mode === 'pilot' && opp.layer === f.layer) {
+        if (canHitPilot(f, opp)) {
           const hx = f.x + f.facing * 0.65;
-          if (Math.abs(opp.x - hx) < 0.9 && Math.abs(opp.y - f.y) < 0.9) {
-            f.attackHitDone = true;
-            scuffPilot(f, opp);
+          const overlapping = Math.abs(opp.x - f.x) < 0.45;
+          if ((overlapping || Math.abs(opp.x - hx) < 0.9) && Math.abs(opp.y - f.y) < 0.9) {
+            f.attackHitDone = scuffPilot(f, opp);
           }
         }
       }
@@ -1129,9 +1150,39 @@ export function createGame3D(canvas3d, hudCanvas) {
 
     const p1Inp = readP1Input();
     const p2Inp = updateBotAI(fighters[1], fighters[0], bay, WORLD_GEOM, simDt, time);
+    const beforeY = fighters.map(f => f.y);
     updateFighter(fighters[0], fighters[1], p1Inp, simDt);
     updateFighter(fighters[1], fighters[0], p2Inp, simDt);
     updateEjections(simDt);
+
+    // Give the landing grace period on the first physical landing after leaving the pod.
+    for (const f of fighters) {
+      if (f.mode !== 'pilot') {
+        f.podLandingPending = false;
+      } else if (f.podLandingPending && !f.inPod && f.grounded) {
+        f.podLandingPending = false;
+        f.invuln = Math.max(f.invuln, 0.5);
+      }
+    }
+
+    // Either mech can stomp an enemy pilot by landing or stepping onto it.
+    for (let i = 0; i < fighters.length; i++) {
+      const mech = fighters[i];
+      const pilot = fighters[1 - i];
+      if (mech.mode !== 'mech' || !canHitPilot(mech, pilot)) continue;
+      const dx = Math.abs(pilot.x - mech.x);
+      if (dx >= 0.95) continue;
+      const falling = beforeY[i] >= mech.y;
+      const contact = Math.abs(pilot.y - mech.y) < 0.85;
+      const crossed = falling && beforeY[i] > pilot.y &&
+        mech.y <= pilot.y + 0.85 && beforeY[i] - pilot.y < 4.0 &&
+        mech.y >= pilot.y - 0.85;
+      if (contact || crossed) {
+        if (scuffPilot(mech, pilot)) {
+          spawnShockwave(pilot.x, pilot.y, pilot.z);
+        }
+      }
+    }
 
     // Projectiles
     for (let i = projectiles.length - 1; i >= 0; i--) {

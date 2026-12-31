@@ -1,5 +1,5 @@
-import { createGame3D } from './game3d.js?v=8';
-import { setSoundEnabled, isSoundEnabled } from './sfx.js?v=8';
+import { createGame3D } from './game3d.js?v=9';
+import { setSoundEnabled, isSoundEnabled } from './sfx.js?v=9';
 
 const canvas3d = document.getElementById('stage3d');
 const hudCanvas = document.getElementById('hud2d');
