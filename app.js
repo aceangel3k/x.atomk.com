@@ -79,10 +79,14 @@
     (BY_DATE[e.date] = BY_DATE[e.date] || []).push(e);
   });
 
-  var HAS_MONTH = {};
+  var MIN_YEAR = 2026;
+  var MAX_YEAR = 2026;
+  var LATEST_DATE = "";
   EXPERIMENTS.forEach(function (e) {
-    var m = parseInt(e.date.slice(5, 7), 10);
-    HAS_MONTH[m] = true;
+    var y = parseInt(e.date.slice(0, 4), 10);
+    MIN_YEAR = Math.min(MIN_YEAR, y);
+    MAX_YEAR = Math.max(MAX_YEAR, y);
+    if (!LATEST_DATE || e.date > LATEST_DATE) LATEST_DATE = e.date;
   });
 
   var stageEl = document.getElementById("stage");
@@ -193,9 +197,22 @@
     state.slug = r.slug || null;
 
     if (state.date) {
-      var m = parseInt(state.date.slice(5, 7), 10);
-      state.windowStart = windowStartForMonth(m);
-      state.phoneMonth = m;
+      var y = parseInt(state.date.slice(0, 4), 10);
+      if (y >= MIN_YEAR && y <= MAX_YEAR) {
+        YEAR = y;
+        var m = parseInt(state.date.slice(5, 7), 10);
+        state.windowStart = windowStartForMonth(m);
+        state.phoneMonth = m;
+      }
+    } else if (LATEST_DATE > "2026-12-31") {
+      YEAR = parseInt(LATEST_DATE.slice(0, 4), 10);
+      var latestMonth = parseInt(LATEST_DATE.slice(5, 7), 10);
+      state.windowStart = windowStartForMonth(latestMonth);
+      state.phoneMonth = latestMonth;
+    } else if (MAX_YEAR > MIN_YEAR) {
+      YEAR = 2026;
+      state.windowStart = 10;
+      state.phoneMonth = 12;
     }
     render();
   }
@@ -369,6 +386,15 @@
   }
 
   function renderMonthNames() {
+    var HAS_MONTH = {};
+    EXPERIMENTS.forEach(function (e) {
+      if (parseInt(e.date.slice(0, 4), 10) === YEAR) {
+        HAS_MONTH[parseInt(e.date.slice(5, 7), 10)] = true;
+      }
+    });
+    var headerYear = document.querySelector(".topbar__year");
+    if (headerYear) headerYear.textContent = String(YEAR);
+
     for (var m = 1; m <= 12; m++) {
       var b = document.createElement("button");
       b.type = "button";
@@ -411,13 +437,13 @@
 
   function renderNav() {
     if (isPhone()) {
-      prevBtn.disabled = state.phoneMonth <= 1;
-      nextBtn.disabled = state.phoneMonth >= 12;
+      prevBtn.disabled = state.phoneMonth <= 1 && YEAR <= MIN_YEAR;
+      nextBtn.disabled = state.phoneMonth >= 12 && YEAR >= MAX_YEAR;
       prevBtn.setAttribute("aria-label", "Previous month");
       nextBtn.setAttribute("aria-label", "Next month");
     } else {
-      prevBtn.disabled = state.windowStart <= 1;
-      nextBtn.disabled = state.windowStart + 3 > 12;
+      prevBtn.disabled = state.windowStart <= 1 && YEAR <= MIN_YEAR;
+      nextBtn.disabled = state.windowStart + 3 > 12 && YEAR >= MAX_YEAR;
       prevBtn.setAttribute("aria-label", "Previous three months");
       nextBtn.setAttribute("aria-label", "Next three months");
     }
@@ -425,18 +451,42 @@
 
   prevBtn.addEventListener("click", function () {
     if (isPhone()) {
-      state.phoneMonth = Math.max(1, state.phoneMonth - 1);
+      if (state.phoneMonth > 1) {
+        state.phoneMonth--;
+      } else if (YEAR > MIN_YEAR) {
+        YEAR--;
+        state.phoneMonth = 12;
+        state.windowStart = 10;
+      }
     } else {
-      state.windowStart = Math.max(1, state.windowStart - 3);
+      if (state.windowStart > 1) {
+        state.windowStart -= 3;
+      } else if (YEAR > MIN_YEAR) {
+        YEAR--;
+        state.windowStart = 10;
+        state.phoneMonth = 12;
+      }
     }
     renderCalendar();
   });
 
   nextBtn.addEventListener("click", function () {
     if (isPhone()) {
-      state.phoneMonth = Math.min(12, state.phoneMonth + 1);
+      if (state.phoneMonth < 12) {
+        state.phoneMonth++;
+      } else if (YEAR < MAX_YEAR) {
+        YEAR++;
+        state.phoneMonth = 1;
+        state.windowStart = 1;
+      }
     } else {
-      state.windowStart = Math.min(10, state.windowStart + 3);
+      if (state.windowStart < 10) {
+        state.windowStart += 3;
+      } else if (YEAR < MAX_YEAR) {
+        YEAR++;
+        state.windowStart = 1;
+        state.phoneMonth = 1;
+      }
     }
     renderCalendar();
   });
