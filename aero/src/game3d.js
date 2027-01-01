@@ -1,11 +1,11 @@
-import * as THREE from '../vendor/three.module.js?v=15';
-import { createMech3D } from './mech3d.js?v=15';
-import { WORLD_GEOM, createAeroWorld, supportAt } from './city3d.js?v=15';
-  import { createLook } from './look.js?v=15';
-import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=15';
-import { updateBotAI } from './botAI.js?v=15';
-import { sfx } from './sfx.js?v=15';
-import { createWeapons } from './weapons.js?v=15';
+import * as THREE from '../vendor/three.module.js?v=17';
+import { createMech3D } from './mech3d.js?v=17';
+import { WORLD_GEOM, createAeroWorld, supportAt } from './city3d.js?v=17';
+  import { createLook } from './look.js?v=17';
+import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=17';
+import { updateBotAI } from './botAI.js?v=17';
+import { sfx } from './sfx.js?v=17';
+import { createWeapons } from './weapons.js?v=17';
 
 const FIXED_DT = 1 / 60;
 const GRAV_MECH = -30.0;
@@ -276,6 +276,102 @@ export function createGame3D(canvas3d, hudCanvas) {
   const camPos = new THREE.Vector3(0, 3.4, 15.8);
   const camLook = new THREE.Vector3(0, 2.2, 0);
 
+  const CAM_MIN = 4.5;
+  const CAM_MAX = 78;
+  const cameraSprings = Array.from({ length: 6 }, () => ({ value: 0, velocity: 0 }));
+  const spareSpring = { value: 0, velocity: 0 };
+  const punchSpring = { value: 0, velocity: 0 };
+  let cameraSnap = true;
+  let cameraPilot = false;
+  let punchHold = 0;
+  let punchAmp = 0;
+  const touchQuery = window.matchMedia('(max-width: 780px), (hover: none) and (pointer: coarse)');
+  const isTouchLayout = () => touchQuery.matches;
+  const mobileRender = (navigator.maxTouchPoints > 0 && Math.min(window.innerWidth, window.innerHeight) < 820) || window.innerWidth < 700;
+  const safeInsets = { top: 0, right: 0, bottom: 0, left: 0 };
+  let viewportW = 960, viewportH = 540;
+  let resizeKey = '';
+
+  function smoothRange(a, b, x) {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function fovForAspect(aspect) {
+    if (aspect >= 16 / 9) return 36;
+    const base = Math.tan(THREE.MathUtils.degToRad(18));
+    const factor = Math.pow((16 / 9) / Math.max(0.35, aspect), 0.48);
+    return Math.min(66, THREE.MathUtils.radToDeg(2 * Math.atan(base * factor)));
+  }
+  function springStep(sp, target, omega, dt) {
+    if (!(dt > 0)) return;
+    const delta = sp.value - target;
+    const temp = sp.velocity + omega * delta;
+    const decay = Math.exp(-omega * dt);
+    sp.value = target + (delta + temp * dt) * decay;
+    sp.velocity = (sp.velocity - omega * temp * dt) * decay;
+  }
+  function boundsOf(list) {
+    return {
+      left: Math.min(...list.map(q => q.left)),
+      right: Math.max(...list.map(q => q.right)),
+      bottom: Math.min(...list.map(q => q.bottom)),
+      top: Math.max(...list.map(q => q.top)),
+    };
+  }
+  function punchCamera(amount) {
+    punchAmp = punchHold > 0 ? Math.max(punchAmp, amount) : amount;
+    punchHold = 0.12;
+  }
+  function resetCamera() {
+    cameraSnap = true;
+    punchHold = 0;
+    punchAmp = 0;
+    punchSpring.value = punchSpring.velocity = 0;
+  }
+
+  function updateSafeArea() {
+    const probe = document.getElementById('safeArea');
+    if (!probe) return;
+    const cs = getComputedStyle(probe);
+    safeInsets.top = parseFloat(cs.paddingTop) || 0;
+    safeInsets.right = parseFloat(cs.paddingRight) || 0;
+    safeInsets.bottom = parseFloat(cs.paddingBottom) || 0;
+    safeInsets.left = parseFloat(cs.paddingLeft) || 0;
+  }
+  function getHudLayout() {
+    const W = hudCanvas.width, H = hudCanvas.height;
+    const ratio = W / Math.max(1, viewportW);
+    const w = viewportW, h = viewportH;
+    const touch = isTouchLayout();
+    let cssScale;
+    if (touch) {
+      cssScale = clamp((w - safeInsets.left - safeInsets.right - 20) / 300, 0.8, 1.3);
+      if (w > h) cssScale = Math.min(cssScale, 1.15);
+    } else {
+      cssScale = clamp(Math.min(w / 480, h / 270), 1, 2.35);
+    }
+    const s = cssScale * ratio;
+    const cards = [0, 1].map(idx => {
+      const cw = 118 * s, ch = 34 * s;
+      const x = idx === 0
+        ? safeInsets.left * ratio + 10 * s
+        : W - safeInsets.right * ratio - cw - 10 * s;
+      const y = touch
+        ? safeInsets.top * ratio + 9 * s
+        : H - safeInsets.bottom * ratio - ch - 10 * s;
+      return { x, y, cw, ch };
+    });
+    return { s, ratio, touch, cards };
+  }
+  function syncHudChrome() {
+    const l = getHudLayout();
+    const bottom = (l.cards[0].y + l.cards[0].ch) / l.ratio;
+    const value = Math.ceil(bottom + 8) + 'px';
+    if (document.documentElement.style.getPropertyValue('--touch-toolbar-top') !== value) {
+      document.documentElement.style.setProperty('--touch-toolbar-top', value);
+    }
+  }
+
   // Input state
   const keys = {
     left: false, right: false, up: false, down: false,
@@ -293,6 +389,7 @@ export function createGame3D(canvas3d, hudCanvas) {
   }
 
   function reset() {
+    resetCamera();
     time = 0;
     hitstop = 0;
     slowMo = 0;
@@ -378,6 +475,7 @@ export function createGame3D(canvas3d, hudCanvas) {
 
     hitstop = isHeavy ? 0.085 : 0.04;
     shake = Math.max(shake, isHeavy ? 0.42 : 0.18);
+    if (isHeavy || dmg >= 14) punchCamera(0.05);
     if (isHeavy) {
       inkFlash = 0.07;
       spawnMangaSfx(target.percent > 80 ? 'ドン!!' : 'バキッ!', (attacker.x + target.x) / 2, target.y + 2.4, 0.6, '#161b26', 0.52);
@@ -476,6 +574,7 @@ export function createGame3D(canvas3d, hudCanvas) {
     target.vy = 6.8;
     target.grounded = false;
     shake = Math.max(shake, 0.25);
+    punchCamera(0.035);
     spawnParticles(target.x, target.y + 0.5, target.z, 0xe04828, 12, 6);
     spawnMangaSfx('スカッ!', target.x, target.y + 1.2, target.z, '#c8401f', 0.45);
     sfx.scuff();
@@ -487,6 +586,7 @@ export function createGame3D(canvas3d, hudCanvas) {
   function splatPilot(f) {
     if (f.splatTimer > 0) return;
     stats.splats += 1;
+    punchCamera(0.065);
     f.stocks = Math.max(0, f.stocks - 1);
     f.splatTimer = 0.85;
     f.holdFrames = 0;
@@ -505,6 +605,7 @@ export function createGame3D(canvas3d, hudCanvas) {
   function ejectMech(f) {
     // Crossing blast zone in MECH does NOT lose a stock! POP -> Eject bubble pod!
     stats.kos += 1;
+    punchCamera(0.075);
     slowMo = 0.35;
     inkFlash = 0.10;
     shake = 0.55;
@@ -1193,7 +1294,7 @@ export function createGame3D(canvas3d, hudCanvas) {
   }
 
   function step(dt) {
-    if (winner) { time += dt; world.update(time, bay); return; }
+    if (winner) { time += dt; world.update(time, bay); updateDynamicCamera(dt); return; }
 
     if (wake) {
       updateWake(dt);
@@ -1212,12 +1313,13 @@ export function createGame3D(canvas3d, hudCanvas) {
         cutIn = null;
         if (f) finishBayCutIn(f);
       }
+      updateDynamicCamera(dt);
       return;
     }
 
     if (inkFlash > 0) inkFlash = Math.max(0, inkFlash - dt);
     if (shake > 0) shake = Math.max(0, shake - dt * 2.4);
-    if (hitstop > 0) { hitstop = Math.max(0, hitstop - dt); return; }
+    if (hitstop > 0) { hitstop = Math.max(0, hitstop - dt); updateDynamicCamera(dt); return; }
 
     let simDt = dt;
     if (slowMo > 0) { slowMo = Math.max(0, slowMo - dt); simDt = dt * 0.28; }
@@ -1349,54 +1451,170 @@ export function createGame3D(canvas3d, hudCanvas) {
     updateDynamicCamera(dt);
   }
 
+  // Smooth Smash-style framing for both fighters, in either form.
   function updateDynamicCamera(dt) {
-    const p1 = fighters[0];
-    const p2 = fighters[1];
-
+    const p1 = fighters[0], p2 = fighters[1];
+    const aspect = camera.aspect || 16 / 9;
+    const baseFov = fovForAspect(aspect);
     let tx, ty, tz, lx, ly, lz;
+
     if (wake) {
-      tx = WORLD_GEOM.bay.x;
-      ty = WORLD_GEOM.bay.y + 2.3;
-      tz = 8.2;
+      lz = WORLD_GEOM.bay.z;
       lx = WORLD_GEOM.bay.x;
       ly = WORLD_GEOM.bay.y + 1.9;
-      lz = WORLD_GEOM.bay.z;
+      tx = lx;
+      ty = WORLD_GEOM.bay.y + 2.3;
+      tz = Math.max(8.2, lz + 3.4 / (Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * aspect));
     } else if (closeUpMode) {
-      // Heroic 3/4 front close-up framing showing full Xenogears/Gundam/MechWarrior silhouette!
       tx = p1.x + 3.4;
       ty = p1.y + 2.1;
       tz = 6.6;
       lx = p1.x + 0.1;
       ly = p1.y + 1.85;
       lz = 0;
-    } else if (p1.mode === 'pilot' && !p1.inPod && p1.splatTimer <= 0) {
-      // Zoom in close on the tiny pilot during scramble & gantry Hold-E!
-      tx = clamp(p1.x * 0.85, -11.5, 11.5);
-      ty = clamp(p1.y + 1.4, 1.5, 6.0);
-      tz = p1.layer === 'gantry' ? 6.4 : 9.4;
-      lx = tx;
-      ly = p1.y + 0.8;
-      lz = p1.z;
     } else {
-      // Smash-style dynamic camera framing both fighters smoothly!
-      const cx = clamp((p1.x + p2.x) * 0.5, -10.5, 10.5);
-      const cy = clamp((p1.y + p2.y) * 0.5 + 2.1, 2.2, 5.8);
-      const sepX = Math.abs(p1.x - p2.x);
-      const sepY = Math.abs(p1.y - p2.y);
-      const dist = clamp(13.4 + Math.max(sepX * 0.78, sepY * 1.15), 14.2, 30.0);
-      tx = cx * 0.82;
-      ty = cy + 0.95;
-      tz = dist;
-      lx = cx;
-      ly = cy - 0.1;
-      lz = 0;
+      cameraPilot = fighters.some(f => f.mode === 'pilot');
+      let wantSpare = 0;
+      if (bay.state === 'ready') {
+        for (const f of fighters) {
+          if (f.mode !== 'pilot' || f.inPod || f.splatTimer > 0) continue;
+          const proximity = 1 - smoothRange(3.0, 7.0, Math.abs(f.x - WORLD_GEOM.bay.x));
+          const approaching = f.layer === 'gantry' || f.onLadder ? 1 : smoothRange(0.6, 2.8, f.y);
+          wantSpare = Math.max(wantSpare, proximity * approaching);
+        }
+      }
+      const snapNow = cameraSnap || dt >= 1;
+      if (snapNow) {
+        spareSpring.value = wantSpare; spareSpring.velocity = 0;
+      } else {
+        springStep(spareSpring, wantSpare, 5.5, dt);
+      }
+      const sw = clamp(spareSpring.value, 0, 1);
+
+      const subjects = fighters.map(f => {
+        const pilot = f.mode === 'pilot';
+        const x = clamp(f.x, -24.5, 24.5);
+        const lead = !f.grounded && f.vy > 0 ? Math.min(1.8, f.vy * 0.11) : 0;
+        const y = clamp(f.y + lead, -7.5, 14.2);
+        return {
+          left: x - (pilot ? 0.72 : 1.55),
+          right: x + (pilot ? 0.72 : 1.55),
+          bottom: y - (pilot ? 0.18 : 0.25),
+          top: y + (pilot ? 1.65 : 3.75),
+          z: f.z || 0,
+        };
+      });
+      if (sw > 0.001) {
+        // Expand continuously toward the spare; its depth is blended below.
+        const b = WORLD_GEOM.bay;
+        const union = boundsOf(subjects);
+        subjects.push({
+          left: lerp(clamp(b.x - 1.35, union.left, union.right), b.x - 1.35, sw),
+          right: lerp(clamp(b.x + 1.35, union.left, union.right), b.x + 1.35, sw),
+          bottom: lerp(clamp(b.y, union.bottom, union.top), b.y - 0.15, sw),
+          top: lerp(clamp(b.y + 3.2, union.bottom, union.top), b.y + 3.25, sw),
+          z: lerp((p1.z + p2.z) * 0.5, b.z, sw),
+        });
+      }
+      const box = boundsOf(subjects);
+      lz = clamp(((p1.z || 0) + (p2.z || 0)) * 0.5, -3.6, 0);
+      if (sw > 0) lz = lerp(lz, WORLD_GEOM.bay.z * 0.5, sw * 0.5);
+
+      lx = clamp((box.left + box.right) * 0.5, -15, 15);
+      const centerY = (box.bottom + box.top) * 0.5;
+      const tanV = Math.tan(THREE.MathUtils.degToRad(baseFov / 2));
+      const tanH = tanV * aspect;
+
+      // Reserve space for the HUD, toolbar and touch controls.
+      const touch = isTouchLayout();
+      const upper = touch ? (aspect < 1 ? 0.74 : 0.72) : 0.80;
+      const lower = touch ? (aspect < 1 ? -0.66 : -0.60) : -0.70;
+      const mid = (upper + lower) * 0.5;
+      const half = (upper - lower) * 0.5;
+
+      let dist = 0;
+      for (const q of subjects) {
+        const depth = q.z - lz;
+        dist = Math.max(dist,
+          depth + Math.max(Math.abs(q.left - lx), Math.abs(q.right - lx)) / (tanH * 0.88),
+          depth + Math.max(Math.abs(q.bottom - centerY), Math.abs(q.top - centerY)) / (tanV * half));
+      }
+
+      const minWidth = cameraPilot ? 5.6 : 11.4;
+      const minHeight = cameraPilot ? 3.55 : 6.9;
+      // Narrow screens use vertical framing without forcing an excessively wide view.
+      dist = Math.max(dist,
+        minHeight / (2 * tanV),
+        minWidth / (2 * tanH) * (aspect < 1 ? Math.max(0.62, aspect) : 1));
+
+      let lift = 0;
+      for (const f of fighters) {
+        let floor = 0;
+        if (f.layer === 'gantry') floor = WORLD_GEOM.bay.y;
+        else if (f.x < -8.8) floor = -1.05;
+        else if (f.x > 6.6) floor = clamp((f.x - 6.6) / 4.8, 0, 1) * 1.55;
+        const above = Math.max(0, clamp(f.y, -7.5, 14.2) - floor);
+        const amount = f.grounded ? Math.max(0, above - 1.0) * 0.16 : above;
+        lift = Math.max(lift, amount);
+      }
+      dist += lift * (cameraPilot ? 0.22 : 0.30);
+      dist = clamp(dist, CAM_MIN, CAM_MAX);
+
+      ly = clamp(centerY - mid * tanV * dist, -3.5, 10.5);
+      tx = lx;
+      tz = lz + dist;
+      ty = ly + dist * 0.045;
     }
 
-    const k = clamp(dt * 5.2, 0, 1);
-    camPos.set(lerp(camPos.x, tx, k), lerp(camPos.y, ty, k), lerp(camPos.z, tz, k));
-    camLook.set(lerp(camLook.x, lx, k), lerp(camLook.y, ly, k), lerp(camLook.z, lz, k));
+    const targets = [tx, ty, tz, lx, ly, lz];
+    const current = [camPos.x, camPos.y, camPos.z, camLook.x, camLook.y, camLook.z];
+    if (cameraSnap || dt >= 1) {
+      camPos.set(tx, ty, tz);
+      camLook.set(lx, ly, lz);
+      for (const sp of cameraSprings) sp.velocity = 0;
+      cameraSnap = false;
+    } else if (dt > 0) {
+      // Pull back promptly to keep jumps in frame; ease in a little more gently.
+      let urgency = 0;
+      if (!wake && !closeUpMode) {
+        camera.updateMatrixWorld();
+        for (const f of fighters) {
+          for (const h of [0, f.mode === 'pilot' ? 1.4 : 3.5]) {
+            const v = new THREE.Vector3(clamp(f.x, -24.5, 24.5), clamp(f.y, -7.5, 14.2) + h, f.z || 0).project(camera);
+            urgency = Math.max(urgency, smoothRange(0.72, 0.98, Math.max(Math.abs(v.x), Math.abs(v.y))));
+          }
+        }
+      }
+      const zoomOmega = lerp(tz > camPos.z ? 11.0 : 5.3, 20.0, tz > camPos.z ? urgency : 0);
+      for (let i = 0; i < 6; i++) {
+        cameraSprings[i].value = current[i];
+        springStep(cameraSprings[i], targets[i], i === 2 ? zoomOmega : lerp(9.5, 20.0, urgency), dt);
+        current[i] = cameraSprings[i].value;
+      }
+      camPos.set(current[0], current[1], current[2]);
+      camLook.set(current[3], current[4], current[5]);
+    }
 
-    const sx = shake > 0 ? (Math.random() - 0.5) * shake : 0;
+    if (!closeUpMode) {
+      camLook.x = clamp(camLook.x, -15, 15);
+      camLook.y = clamp(camLook.y, -3.5, 10.5);
+      camLook.z = clamp(camLook.z, -3.6, 0);
+      const distance = clamp(camPos.z - camLook.z, CAM_MIN, CAM_MAX);
+      camPos.z = camLook.z + distance;
+    }
+
+    const stepDt = Math.min(Math.max(dt, 0), 0.1);
+    punchHold = Math.max(0, punchHold - stepDt);
+    const punchTarget = punchHold > 0 ? punchAmp : 0;
+    springStep(punchSpring, punchTarget, punchTarget > punchSpring.value ? 30 : 12, stepDt);
+    const punch = wake || closeUpMode ? 0 : clamp(punchSpring.value, 0, 0.09);
+    const fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(baseFov / 2)) * (1 - punch)));
+    if (Math.abs(camera.fov - fov) > 0.00001) {
+      camera.fov = fov;
+      camera.updateProjectionMatrix();
+    }
+
+    const sx = shake > 0 && !closeUpMode ? (Math.random() - 0.5) * shake : (shake > 0 ? (Math.random() - 0.5) * shake : 0);
     const sy = shake > 0 ? (Math.random() - 0.5) * shake : 0;
     camera.position.set(camPos.x + sx, camPos.y + sy, camPos.z);
     camera.lookAt(camLook.x + sx * 0.4, camLook.y + sy * 0.4, camLook.z);
@@ -1489,7 +1707,8 @@ export function createGame3D(canvas3d, hudCanvas) {
     const W = hudCanvas.width;
     const H = hudCanvas.height;
     hud.clearRect(0, 0, W, H);
-    const s = Math.max(1, W / 480);
+    const layout = getHudLayout();
+    const s = layout.s;
 
     // 1. Bay label ("HIBERNATE" / "REFILL %") & Hold-E radial ring projected from 3D!
     const bayTop = projectToHud(WORLD_GEOM.bay.x, WORLD_GEOM.bay.y + 4.1, WORLD_GEOM.bay.z);
@@ -1741,9 +1960,7 @@ export function createGame3D(canvas3d, hudCanvas) {
       for (let idx = 0; idx < 2; idx++) {
         const f = fighters[idx];
         const isP1 = idx === 0;
-        const cw = 118 * s, ch = 34 * s;
-        const x = isP1 ? 10 * s : W - cw - 10 * s;
-        const y = H - ch - 10 * s;
+        const { x, y, cw, ch } = layout.cards[idx];
 
         hud.fillStyle = 'rgba(16, 30, 44, 0.78)';
         hud.fillRect(x, y, cw, ch);
@@ -1801,12 +2018,30 @@ export function createGame3D(canvas3d, hudCanvas) {
   }
 
   function resize(w, h) {
+    w = Math.max(1, Math.round(w));
+    h = Math.max(1, Math.round(h));
+    updateSafeArea();
+    // The CSS canvas fills the window; internal pixels stay within v15's budget.
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const phoneBudget = mobileRender || (isTouchLayout() && navigator.maxTouchPoints > 0);
+    const budget = (phoneBudget ? 356 * 201 : 960 * 540) * dpr * dpr;
+    const ratio = Math.min(dpr, Math.sqrt(budget / (w * h)));
+    const key = [w, h, ratio.toFixed(5), isTouchLayout(), ...Object.values(safeInsets)].join(':');
+    if (key === resizeKey) return;
+    resizeKey = key;
+    viewportW = w; viewportH = h;
+    renderer.setPixelRatio(ratio);
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
+    const punch = wake || closeUpMode ? 0 : clamp(punchSpring.value, 0, 0.09);
+    camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(Math.tan(THREE.MathUtils.degToRad(fovForAspect(camera.aspect) / 2)) * (1 - punch)));
     camera.updateProjectionMatrix();
-    hudCanvas.width = w;
-    hudCanvas.height = h;
+    const hudRatio = Math.min(dpr, Math.sqrt(2400000 / (w * h)));
+    hudCanvas.width = Math.max(1, Math.round(w * hudRatio));
+    hudCanvas.height = Math.max(1, Math.round(h * hudRatio));
     if (look) look.resize(w, h);
+    syncHudChrome();
+    if (cameraSnap) updateDynamicCamera(1);
   }
 
   const look = createLook(renderer, scene, camera);
@@ -1884,8 +2119,8 @@ export function createGame3D(canvas3d, hudCanvas) {
     drawHudOverlay();
     if (weapons) {
       const W = hudCanvas.width, H = hudCanvas.height;
-      const s = Math.max(1, W / 480);
-      weapons.drawHud(hud, W, H, s, fighters);
+      const layout = getHudLayout();
+      weapons.drawHud(hud, W, H, layout.s, fighters, layout);
     }
   }
 
@@ -1947,9 +2182,47 @@ export function createGame3D(canvas3d, hudCanvas) {
     reset,
     resize,
     getState: getPublicState,
+    _camera() {
+      camera.updateMatrixWorld();
+      const project = (x, y, z) => {
+        const v = new THREE.Vector3(x, y, z).project(camera);
+        return { x: v.x, y: v.y, z: v.z };
+      };
+      return {
+        position: camPos.toArray(), look: camLook.toArray(),
+        velocity: cameraSprings.map(sp => sp.velocity),
+        distance: camPos.z - camLook.z, min: CAM_MIN, max: CAM_MAX,
+        fov: camera.fov, aspect: camera.aspect, punch: punchSpring.value,
+        spare: spareSpring.value,
+        pixelRatio: renderer.getPixelRatio(),
+        layout: getHudLayout(),
+        fighters: fighters.map(f => ({
+          id: f.id,
+          feet: project(f.x, f.y, f.z),
+          head: project(f.x, f.y + (f.mode === 'pilot' ? 1.3 : 3.2), f.z),
+        })),
+        sparePoint: project(WORLD_GEOM.bay.x, WORLD_GEOM.bay.y + 1.6, WORLD_GEOM.bay.z),
+      };
+    },
+    _setCameraFrame(frameState, snap = false) {
+      if (frameState) for (const id of ['p1', 'p2']) {
+        const f = fighters.find(q => q.id === id);
+        if (f && frameState[id]) Object.assign(f, frameState[id]);
+      }
+      if (snap) cameraSnap = true;
+      updateDynamicCamera(1 / 60);
+      render();
+      return this._camera();
+    },
+    _holdFighters(n = 1) {
+      for (let i = 0; i < n; i++) updateDynamicCamera(1 / 60);
+      render();
+      return this._camera();
+    },
+    _punchCamera(amount = 0.05) { punchCamera(amount); },
     setScriptedInput(inp) { scriptedInput = inp; },
     stepFrames(n = 1) { for (let i = 0; i < n; i++) step(FIXED_DT); render(); },
-    _setCloseUp(on) { closeUpMode = !!on; updateDynamicCamera(1); render(); },
+    _setCloseUp(on) { closeUpMode = !!on; cameraSnap = true; updateDynamicCamera(1); render(); },
     _forceEject(id) {
       const f = fighters.find(x => x.id === id);
       if (f && f.mode === 'mech') ejectMech(f);

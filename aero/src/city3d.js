@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js?v=15';
+import * as THREE from '../vendor/three.module.js?v=17';
 
 // Frutiger Aero Utopia City & Glass Atrium Deck 07
 // Inspired by the attached reference: glossy curved chrome-and-glass towers,

@@ -1,4 +1,4 @@
-import { clamp, lerp, hex, mixColor, V, I, mm, mv, rx, ry, rz, orient, sdf, sculpt } from './math.js?v=15';
+import { clamp, lerp, hex, mixColor, V, I, mm, mv, rx, ry, rz, orient, sdf, sculpt } from './math.js?v=17';
 
 // Original heroic mecha frame:
 // - Xenogears: tall lean waist, long articulated greaves, angled wing-like shoulder fins

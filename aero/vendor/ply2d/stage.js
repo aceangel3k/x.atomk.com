@@ -1,4 +1,4 @@
-import { packRgba } from "./math.js?v=15";
+import { packRgba } from "./math.js?v=17";
 export function createStage(aw, ah) {
     if (!Number.isInteger(aw) || !Number.isInteger(ah) || aw < 0 || ah < 0) {
         throw new RangeError(`Stage dimensions must be non-negative integers, got ${aw}x${ah}`);

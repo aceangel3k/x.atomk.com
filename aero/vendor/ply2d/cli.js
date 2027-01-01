@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 import fs from "node:fs";
 import path from "node:path";
-import { renderSpriteSheet } from "./cache.js?v=15";
+import { renderSpriteSheet } from "./cache.js?v=17";
 import { parseAseprite } from "./importers/aseprite.js";
 import { parseGlbToVolume } from "./importers/glb.js";
 import { parseObjToVolume } from "./importers/obj.js";
 import { decodePng, encodePng } from "./importers/png.js";
 import { parseVox } from "./importers/vox.js";
-import { computeNormals, decodeStripVolume, encodeStrip } from "./volume.js?v=15";
+import { computeNormals, decodeStripVolume, encodeStrip } from "./volume.js?v=17";
 const HELP = `ply2d — zero-WebGL 2.5D pixel-art converter & inspector
 
 Usage:

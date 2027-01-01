@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js?v=15';
+import * as THREE from '../vendor/three.module.js?v=17';
 
 const O2_MAX = 14;
 const WEAPONS = {
@@ -702,13 +702,14 @@ export function createWeapons(deps) {
     hud.restore();
   }
 
-  function drawHud(hud, W, H, s, fighters) {
+  function drawHud(hud, W, H, s, fighters, layout) {
     for (let idx = 0; idx < fighters.length; idx++) {
       const f = fighters[idx];
       if (f.mode !== 'pilot' || !f.weapon) continue;
       const isP1 = idx === 0;
-      const x = isP1 ? 12 * s : W - 78 * s;
-      const y = H - 58 * s;
+      const card = layout && layout.cards[idx];
+      const x = card ? (isP1 ? card.x + 2 * s : card.x + card.cw - 68 * s) : (isP1 ? 12 * s : W - 78 * s);
+      const y = card ? (layout.touch ? card.y + card.ch + 6 * s : card.y - 24 * s) : H - 58 * s;
       hud.fillStyle = 'rgba(12, 28, 40, 0.72)';
       hud.fillRect(x, y, 66 * s, 20 * s);
       drawIcon(hud, f.weapon, x + 2 * s, y + 2 * s, s);
@@ -731,9 +732,10 @@ export function createWeapons(deps) {
         hud.strokeStyle = '#d8ffff';
         hud.lineWidth = 2 * s;
         const isP1 = f.id === 'p1';
+        const card = layout && layout.cards[f.id === 'p1' ? 0 : 1];
         const cw = 118 * s, ch = 34 * s;
-        const x = isP1 ? 10 * s : W - cw - 10 * s;
-        const y = H - ch - 10 * s;
+        const x = card ? card.x : (isP1 ? 10 * s : W - cw - 10 * s);
+        const y = card ? card.y : H - ch - 10 * s;
         hud.strokeRect(x - 2 * s, y - 2 * s, cw + 4 * s, ch + 4 * s);
         hud.restore();
       }

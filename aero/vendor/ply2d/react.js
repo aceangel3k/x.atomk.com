@@ -1,12 +1,12 @@
 "use client";
 import { createElement, forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState, } from "react";
-import { createSpriteStack, resolveInteraction, resolveOutline, resolveShadow, } from "./controller.js?v=15";
+import { createSpriteStack, resolveInteraction, resolveOutline, resolveShadow, } from "./controller.js?v=17";
 import { loadVolume, } from "./importers/load.js";
-import { clamp, mul3, mulVec3, packRgba, parseColor, rotZXY } from "./math.js?v=15";
-import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js?v=15";
-import { composeHierarchy } from "./rig.js?v=15";
-import { createLoop, createScene, } from "./scene.js?v=15";
-import { createStage } from "./stage.js?v=15";
+import { clamp, mul3, mulVec3, packRgba, parseColor, rotZXY } from "./math.js?v=17";
+import { applyOutlines, drawProjectedShadow, drawVolumeInverse, makeLight } from "./raster.js?v=17";
+import { composeHierarchy } from "./rig.js?v=17";
+import { createLoop, createScene, } from "./scene.js?v=17";
+import { createStage } from "./stage.js?v=17";
 const DEFAULT_LIGHT = [-0.52, -0.40, 0.75];
 const DEFAULT_SCENE_BG = packRgba(244, 242, 236);
 function isVolume(value) {

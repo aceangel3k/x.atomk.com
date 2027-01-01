@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js?v=15';
+import * as THREE from '../vendor/three.module.js?v=17';
 
 export const PILOT_FRAMES = [
   'idle0', 'idle1', 'idle2', 'idle3',
@@ -28,8 +28,8 @@ export function createPilotSheets() {
     return tex;
   };
   return {
-    p1: make('./assets/pilot-p1.png?v=15'),
-    p2: make('./assets/pilot-p2.png?v=15'),
+    p1: make('./assets/pilot-p1.png?v=17'),
+    p2: make('./assets/pilot-p2.png?v=17'),
   };
 }
 
