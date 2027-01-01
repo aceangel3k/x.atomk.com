@@ -1,4 +1,4 @@
-import { clamp, MAT_MATTE } from "./math.js?v=17";
+import { clamp, MAT_MATTE } from "./math.js?v=19";
 /**
  * Decode RGBA pixel buffer(s) of a horizontal slice strip into a compact typed 3D voxel volume.
  * Occupied voxels live in a palette-indexed table with Int8 normals; legacy `.occ`/`.rgb`/`.norm`/

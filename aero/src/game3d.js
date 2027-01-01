@@ -1,11 +1,11 @@
-import * as THREE from '../vendor/three.module.js?v=17';
-import { createMech3D } from './mech3d.js?v=17';
-import { WORLD_GEOM, createAeroWorld, supportAt } from './city3d.js?v=17';
-  import { createLook } from './look.js?v=17';
-import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=17';
-import { updateBotAI } from './botAI.js?v=17';
-import { sfx } from './sfx.js?v=17';
-import { createWeapons } from './weapons.js?v=17';
+import * as THREE from '../vendor/three.module.js?v=19';
+import { createMech3D } from './mech3d.js?v=19';
+import { WORLD_GEOM, createAeroWorld, supportAt } from './city3d.js?v=19';
+  import { createLook } from './look.js?v=19';
+import { createPilotSheets, setPilotFrame } from './pilotSprite.js?v=19';
+import { updateBotAI } from './botAI.js?v=19';
+import { sfx } from './sfx.js?v=19';
+import { createWeapons } from './weapons.js?v=19';
 
 const FIXED_DT = 1 / 60;
 const GRAV_MECH = -30.0;
@@ -50,6 +50,7 @@ function makeFighter(id, x, facing, isBot) {
     comboWindow: 0,
     holdFrames: 0,
     animTime: 0,
+    pilotRunTime: 0,
     flashTimer: 0,
     splatTimer: 0,
     ejecting: false,
@@ -773,6 +774,7 @@ export function createGame3D(canvas3d, hudCanvas) {
 
   function updateFighter(f, opp, inp, dt) {
     f.animTime += dt;
+    f.pilotRunTime += dt;
     f.invuln = Math.max(0, f.invuln - dt);
     f.flashTimer = Math.max(0, f.flashTimer - dt);
     f.dropLock = Math.max(0, f.dropLock - dt);
@@ -1114,7 +1116,10 @@ export function createGame3D(canvas3d, hudCanvas) {
       f.holdFrames = Math.max(0, f.holdFrames - 2);
     }
 
-    const pSpd = 5.4;
+    // Intentional handicap: only P1's pilot runs faster than a mech.
+    // Pilots reach their running speed immediately; P1's impulse is scaled by the same ratio.
+    const basePilotSpd = 5.4;
+    const pSpd = f.id === 'p1' ? 7.4 * 1.3 : basePilotSpd;
     if (inp.left) { f.vx = -pSpd; f.facing = -1; }
     else if (inp.right) { f.vx = pSpd; f.facing = 1; }
     else f.vx *= Math.pow(0.01, dt);
@@ -1151,6 +1156,11 @@ export function createGame3D(canvas3d, hudCanvas) {
       f.attackDur = 0.22;
       f.attackTimer = f.attackDur;
       f.attackHitDone = false;
+    }
+
+    if (f.id === 'p1' && f.grounded && Math.abs(f.vx) > 0.5 && !f.onLadder) {
+      const runRate = Math.min(pSpd, Math.abs(f.vx)) / basePilotSpd;
+      f.pilotRunTime += dt * (runRate - 1);
     }
 
     const prevY = f.y;
@@ -1669,7 +1679,7 @@ export function createGame3D(canvas3d, hudCanvas) {
           fn = pr < 0.28 ? 'poke0' : pr < 0.72 ? 'poke1' : 'poke2';
         } else if (f.onLadder) fn = 'climb' + (Math.floor(f.animTime * 8) % 4);
         else if (!f.grounded) fn = f.vy > 0 ? 'jumpUp' : 'jumpFall';
-        else if (Math.abs(f.vx) > 0.5) fn = 'run' + (Math.floor(f.animTime * 12) % 6);
+        else if (Math.abs(f.vx) > 0.5) fn = 'run' + (Math.floor((f.id === 'p1' ? f.pilotRunTime : f.animTime) * 12) % 6);
         else fn = 'idle' + (Math.floor(f.animTime * 5) % 4);
         const pDir = f.facing >= 0 ? 'R' : 'L';
         pNode.frame = fn;

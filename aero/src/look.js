@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js?v=17';
+import * as THREE from '../vendor/three.module.js?v=19';
 
 // Quality tiers, sky PMREM, reduced-res volumetric clouds, SSAO and SSR composite.
 export function createLook(renderer, scene, camera) {

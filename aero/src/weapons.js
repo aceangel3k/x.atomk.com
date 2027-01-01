@@ -1,4 +1,4 @@
-import * as THREE from '../vendor/three.module.js?v=17';
+import * as THREE from '../vendor/three.module.js?v=19';
 
 const O2_MAX = 14;
 const WEAPONS = {

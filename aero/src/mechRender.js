@@ -1,5 +1,5 @@
-import { createStage, drawVolumeInverse, makeLight, packRgba } from '../vendor/ply2d/index.js?v=17';
-import { clamp, lerp, I, mm, mv, rz, V } from './math.js?v=17';
+import { createStage, drawVolumeInverse, makeLight, packRgba } from '../vendor/ply2d/index.js?v=19';
+import { clamp, lerp, I, mm, mv, rz, V } from './math.js?v=19';
 
 const EDGES = [];
 for (let a = 0; a < 8; a++) for (let b = 1; b <= 4; b *= 2) if (!(a & b)) EDGES.push([a, a | b]);

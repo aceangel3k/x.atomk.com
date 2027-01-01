@@ -1,4 +1,4 @@
-import { clamp, dampedSpring, mix, mul3, mulVec3, rotAxis, rotXYZ, smootherstep, smoothstep, wrapAngle, wrapAngleDiff } from "./math.js?v=17";
+import { clamp, dampedSpring, mix, mul3, mulVec3, rotAxis, rotXYZ, smootherstep, smoothstep, wrapAngle, wrapAngleDiff } from "./math.js?v=19";
 /**
  * Recursively resolve parent -> child world rotation matrices and offsets for a rig's parts.
  */

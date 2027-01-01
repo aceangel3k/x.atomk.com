@@ -1,4 +1,4 @@
-import { BAYER4, clamp, MAT_CHROME, MAT_GLASS, MAT_SATIN, packRgba } from "./math.js?v=17";
+import { BAYER4, clamp, MAT_CHROME, MAT_GLASS, MAT_SATIN, packRgba } from "./math.js?v=19";
 function buildCelLut(vol, amb, emiBoost) {
     const { palRgb, palCount } = vol;
     const lut = vol._celLut && vol._celLut.length === palCount * 5 ? vol._celLut : new Uint32Array(palCount * 5);
