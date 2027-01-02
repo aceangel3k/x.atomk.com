@@ -10,6 +10,13 @@
 
   var EXPERIMENTS = [
     {
+      slug: "first-light",
+      title: "First Light",
+      url: "https://x.atomk.com/first-light/",
+      note: "Blue hour fireworks over a glass bay. Tap to launch, hold to charge.",
+      date: "2027-01-01"
+    },
+    {
       slug: "aero",
       title: "Aero Atrium",
       url: "/aero/",

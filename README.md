@@ -6,6 +6,7 @@
 
 | Date | Experiment | Description | Folder |
 | --- | --- | --- | --- |
+| 2027-01-01 | [First Light](https://x.atomk.com/first-light/) | Blue hour fireworks over a glass bay. Tap to launch, hold to charge. | [`first-light/`](first-light/) |
 | 2026-12-31 | [Aero Atrium](https://x.atomk.com/aero/) | Smash-style mecha fighter. Lose your mech, eject at lemming scale, race for the spare. | [`aero/`](aero/) |
 | 2026-12-30 | [Senna](https://x.atomk.com/senna/) | An original J-pop idol drawn with sprite stacking, dancing a Hare Hare Yukai loop. Drag to turn her around. | [`senna/`](senna/) |
 | 2026-12-29 | [Grove](https://x.atomk.com/grove/) | An explorable grove around a pond. Drag to look, and use WASD or the arrows to walk. | [`grove/`](grove/) |

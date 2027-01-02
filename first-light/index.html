@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <title>First Light · x.atomk.com</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css?v=3">
+  <script type="importmap">
+  { "imports": { "three": "./vendor/three.module.js?v=3" } }
+  </script>
+</head>
+<body>
+  <canvas id="scene" aria-label="First Light: fireworks over a bay at dawn"></canvas>
+
+  <header class="chrome chrome-top">
+    <div class="brand">
+      <a href="https://x.atomk.com/">x.atomk.com</a>
+      <span class="tag">first light</span>
+    </div>
+    <span class="date-label">jan 1, 2027</span>
+  </header>
+
+  <div class="caption">
+    <p class="kicker">three.js · new year 2027</p>
+    <h1 class="title">First Light</h1>
+    <p class="hint" id="hint">tap to launch · hold to charge</p>
+  </div>
+
+  <div class="dock">
+    <button id="finaleBtn" class="btn btn-primary" type="button">Finale</button>
+    <button id="soundBtn" class="btn" type="button" aria-pressed="false">Sound off</button>
+  </div>
+
+  <div class="charge" id="charge" aria-hidden="true"><span></span></div>
+
+  <footer class="chrome chrome-bottom">
+    <span class="foot-left">fireworks over the bay · first sunrise of 2027</span>
+    <span class="foot-right" id="layerLabel"></span>
+  </footer>
+
+  <script type="module" src="src/main.js?v=3"></script>
+</body>
+</html>
